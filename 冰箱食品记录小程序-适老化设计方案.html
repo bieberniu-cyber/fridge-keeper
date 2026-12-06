@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>冰箱食品记录小程序 · 适老化设计方案</title>
+<style>
+  :root{
+    --ink:#1a2433; --ink-2:#4a5a6e; --ink-3:#8291a3;
+    --paper:#f7f9fb; --card:#ffffff; --line:#e3e9f0;
+    --blue:#2f6fed; --blue-bg:#eef4ff;
+    --green:#1f9d5b; --green-bg:#e9f7ef;
+    --orange:#e8850c; --orange-bg:#fdf3e4;
+    --red:#d93a3a; --red-bg:#fdecec;
+    --purple:#7b5bd6; --purple-bg:#f2eeff;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:var(--paper);color:var(--ink);line-height:1.75;font-size:16px;}
+  .wrap{max-width:960px;margin:0 auto;padding:48px 32px 80px;}
+  header.hero{background:linear-gradient(135deg,#1f4fd8 0%,#2f6fed 55%,#5a8cf5 100%);border-radius:20px;padding:48px 40px;color:#fff;margin-bottom:40px;}
+  header.hero h1{font-size:34px;letter-spacing:1px;margin-bottom:12px;}
+  header.hero p{opacity:.92;font-size:17px;max-width:640px;}
+  header.hero .meta{margin-top:20px;display:flex;gap:24px;flex-wrap:wrap;font-size:14px;opacity:.85;}
+  nav.toc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px 28px;margin-bottom:40px;}
+  nav.toc h2{font-size:18px;margin-bottom:12px;color:var(--blue);}
+  nav.toc ol{padding-left:22px;columns:2;column-gap:40px;}
+  nav.toc li{margin:6px 0;font-size:15px;}
+  nav.toc a{color:var(--ink-2);text-decoration:none;}
+  nav.toc a:hover{color:var(--blue);}
+  section{margin-bottom:56px;}
+  h2.sec{font-size:24px;padding-left:14px;border-left:6px solid var(--blue);margin-bottom:20px;}
+  h3{font-size:19px;margin:26px 0 12px;color:var(--ink);}
+  p{margin-bottom:12px;color:var(--ink-2);}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px 28px;margin-bottom:20px;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:14px 0 20px;}
+  th{background:var(--blue-bg);color:var(--ink);text-align:left;padding:12px 16px;font-size:15px;white-space:nowrap;}
+  td{padding:11px 16px;border-top:1px solid var(--line);font-size:14.5px;color:var(--ink-2);vertical-align:top;}
+  td b{color:var(--ink);}
+  .tag{display:inline-block;padding:2px 12px;border-radius:99px;font-size:13px;font-weight:600;margin-right:6px;}
+  .t-green{background:var(--green-bg);color:var(--green);}
+  .t-orange{background:var(--orange-bg);color:var(--orange);}
+  .t-red{background:var(--red-bg);color:var(--red);}
+  .t-blue{background:var(--blue-bg);color:var(--blue);}
+  .t-purple{background:var(--purple-bg);color:var(--purple);}
+  .note{background:var(--blue-bg);border-left:4px solid var(--blue);border-radius:0 10px 10px 0;padding:14px 18px;font-size:14.5px;color:var(--ink-2);margin:14px 0;}
+  .warn{background:var(--orange-bg);border-left:4px solid var(--orange);border-radius:0 10px 10px 0;padding:14px 18px;font-size:14.5px;color:var(--ink-2);margin:14px 0;}
+  ul,ol{padding-left:24px;margin-bottom:12px;}
+  li{margin:7px 0;color:var(--ink-2);font-size:15px;}
+  li b{color:var(--ink);}
+  .kpi{display:flex;gap:14px;flex-wrap:wrap;margin:16px 0;}
+  .kpi .box{flex:1;min-width:180px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;text-align:center;}
+  .kpi .num{font-size:28px;font-weight:700;color:var(--blue);}
+  .kpi .lab{font-size:13px;color:var(--ink-3);margin-top:4px;}
+  .figure{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin:16px 0;}
+  .figure svg{width:100%;height:auto;display:block;}
+  .figcap{text-align:center;font-size:13px;color:var(--ink-3);margin-top:10px;}
+  .wireframe{background:#fff;border:2px solid var(--ink);border-radius:22px;padding:14px 12px;width:270px;font-size:12px;flex-shrink:0;}
+  .wf-head{background:var(--blue);color:#fff;text-align:center;border-radius:10px;padding:8px;font-weight:700;font-size:14px;}
+  .wf-block{border:1.5px dashed var(--ink-3);border-radius:10px;padding:8px;margin-top:8px;text-align:center;color:var(--ink-2);}
+  .wf-btn{background:var(--blue);color:#fff;border-radius:10px;padding:8px;text-align:center;font-weight:700;margin-top:8px;}
+  .wf-btn.green{background:var(--green);}
+  .wf-row{display:flex;gap:8px;margin-top:8px;}
+  .wf-row .wf-block{flex:1;margin-top:0;}
+  .wf-item{border:1.5px solid var(--line);border-radius:10px;padding:8px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;}
+  .pill{padding:1px 8px;border-radius:99px;font-size:11px;color:#fff;font-weight:700;}
+  .wf-tabs{display:flex;gap:6px;margin-top:8px;}
+  .wf-tabs span{flex:1;text-align:center;border:1.5px solid var(--ink-3);border-radius:8px;padding:5px 0;font-size:11.5px;}
+  .wf-tabs span.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700;}
+  .pages{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;}
+  footer{border-top:1px solid var(--line);padding-top:24px;font-size:13px;color:var(--ink-3);text-align:center;}
+  @media(max-width:720px){.grid2,.grid3{grid-template-columns:1fr;}nav.toc ol{columns:1;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <h1>冰箱食品记录小程序 · 适老化设计方案</h1>
+  <p>一款专为老年人设计的冰箱食品管理工具：大字体、大按钮、高对比度，两步添加食品，临期自动提醒，语音播报辅助。让长辈吃得放心，让子女省心。</p>
+  <div class="meta"><span>📄 版本 V1.0</span><span>📅 2026-10-05</span><span>📱 微信小程序</span><span>♿ 适老化一级改造标准</span></div>
+</header>
+
+<nav class="toc">
+  <h2>目录</h2>
+  <ol>
+    <li><a href="#s1">用户画像与设计目标</a></li>
+    <li><a href="#s2">适老化设计原则</a></li>
+    <li><a href="#s3">功能架构总览</a></li>
+    <li><a href="#s4">核心功能详细设计</a></li>
+    <li><a href="#s5">页面结构与信息架构</a></li>
+    <li><a href="#s6">重点页面布局说明</a></li>
+    <li><a href="#s7">临期与过期提醒机制</a></li>
+    <li><a href="#s8">语音播报设计</a></li>
+    <li><a href="#s9">视觉规范（配色 / 字号 / 尺寸）</a></li>
+    <li><a href="#s10">技术实现建议</a></li>
+  </ol>
+</nav>
+
+<!-- ============ 1 ============ -->
+<section id="s1">
+  <h2 class="sec">一、用户画像与设计目标</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>👵 目标用户画像</h3>
+      <ul>
+        <li><b>60~80 岁老年人</b>，部分存在老花、色弱、手部轻微颤抖、记忆力下降</li>
+        <li>会基本使用微信（发消息、视频通话），对复杂 App 操作陌生</li>
+        <li>由<b>子女协助安装</b>，日常独自使用；子女远程关注食品状况（可选项）</li>
+        <li>核心诉求：不吃过期食品、减少浪费、记性不好时能靠提醒</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>🎯 设计目标</h3>
+      <ul>
+        <li><b>零学习成本</b>：不看说明书也能独立完成添加、查看、删除</li>
+        <li><b>最多 2 步</b>到达任何常用功能，操作层级不超过 2 层</li>
+        <li><b>被动获取信息</b>：临期提醒主动推送 + 首页醒目展示，不依赖老人主动记忆</li>
+        <li><b>看不清也能用</b>：语音播报关键信息，作为视觉补充</li>
+      </ul>
+    </div>
+  </div>
+  <div class="kpi">
+    <div class="box"><div class="num">≥ 24px</div><div class="lab">正文字号（约 18pt）</div></div>
+    <div class="box"><div class="num">≥ 88px</div><div class="lab">主要按钮高度</div></div>
+    <div class="box"><div class="num">≤ 2 层</div><div class="lab">操作层级深度</div></div>
+    <div class="box"><div class="num">≥ 4.5 : 1</div><div class="lab">文字对比度（WCAG AA）</div></div>
+  </div>
+</section>
+
+<!-- ============ 2 ============ -->
+<section id="s2">
+  <h2 class="sec">二、适老化设计原则</h2>
+  <table>
+    <tr><th style="width:170px">原则</th><th>具体落地方式</th></tr>
+    <tr><td><b>🖐 大触控目标</b></td><td>所有可点击元素最小 88×88px，间距 ≥ 16px，防止误触；主要操作按钮（添加、保存、确认）放屏幕底部拇指易触区域，高度 88~100px</td></tr>
+    <tr><td><b>👁 高对比度</b></td><td>深色文字（#1a2433）配浅色背景；禁用浅灰小字；状态用颜色 + 图标 + 文字<b>三重编码</b>，不只靠颜色区分（照顾色弱用户）</td></tr>
+    <tr><td><b>🔎 大字体</b></td><td>正文 ≥ 24px，标题 32~40px；设置页提供「标准 / 大 / 特大」三档字体切换，特大档整体放大约 1.25 倍</td></tr>
+    <tr><td><b>➖ 减少层级</b></td><td>常用功能全部收敛到首页与底部大标签栏；添加食品支持「一键 + 默认保质期」，编辑/删除在详情页一步直达</td></tr>
+    <tr><td><b>🔁 防误操作</b></td><td>删除必须二次确认（大按钮弹窗 + 语音复述食品名）；提交/删除成功后用<b>大字提示 + 语音播报</b>反馈，而非一闪而过的小 toast</td></tr>
+    <tr><td><b>🗣 多模态辅助</b></td><td>关键信息（临期、过期、保存成功）支持语音播报；播报语速慢、可重复点按重听</td></tr>
+    <tr><td><b>📝 语言通俗</b></td><td>不用专业术语：「保质期还有 3 天」而非「剩余 TTL 3d」；日期写「10 月 8 日（周四）」而非「2026-10-08」</td></tr>
+  </table>
+</section>
+
+<!-- ============ 3 ============ -->
+<section id="s3">
+  <h2 class="sec">三、功能架构总览</h2>
+  <div class="figure">
+    <svg viewBox="0 0 860 400" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei,sans-serif">
+      <defs>
+        <marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8291a3"/></marker>
+      </defs>
+      <!-- root -->
+      <rect x="330" y="20" width="200" height="56" rx="12" fill="#2f6fed"/>
+      <text x="430" y="48" text-anchor="middle" fill="#fff" font-size="20" font-weight="bold">冰箱食品记录</text>
+      <text x="430" y="66" text-anchor="middle" fill="#dbe7ff" font-size="12">小程序</text>
+      <!-- level1 -->
+      <g font-size="15" font-weight="bold">
+        <rect x="40" y="140" width="180" height="52" rx="10" fill="#eef4ff" stroke="#2f6fed"/>
+        <text x="130" y="172" text-anchor="middle" fill="#1a4dc2">📋 食品管理</text>
+        <rect x="240" y="140" width="180" height="52" rx="10" fill="#eef4ff" stroke="#2f6fed"/>
+        <text x="330" y="172" text-anchor="middle" fill="#1a4dc2">⏰ 临期提醒</text>
+        <rect x="440" y="140" width="180" height="52" rx="10" fill="#eef4ff" stroke="#2f6fed"/>
+        <text x="530" y="172" text-anchor="middle" fill="#1a4dc2">🔊 语音辅助</text>
+        <rect x="640" y="140" width="180" height="52" rx="10" fill="#eef4ff" stroke="#2f6fed"/>
+        <text x="730" y="172" text-anchor="middle" fill="#1a4dc2">⚙️ 设置</text>
+      </g>
+      <line x1="430" y1="76" x2="130" y2="138" stroke="#8291a3" stroke-width="1.5" marker-end="url(#arr)"/>
+      <line x1="430" y1="76" x2="330" y2="138" stroke="#8291a3" stroke-width="1.5" marker-end="url(#arr)"/>
+      <line x1="430" y1="76" x2="530" y2="138" stroke="#8291a3" stroke-width="1.5" marker-end="url(#arr)"/>
+      <line x1="430" y1="76" x2="730" y2="138" stroke="#8291a3" stroke-width="1.5" marker-end="url(#arr)"/>
+      <!-- level2 -->
+      <g font-size="13" fill="#4a5a6e">
+        <rect x="20" y="240" width="105" height="44" rx="8" fill="#fff" stroke="#c9d6e6"/><text x="72" y="266" text-anchor="middle">添加食品</text>
+        <rect x="135" y="240" width="105" height="44" rx="8" fill="#fff" stroke="#c9d6e6"/><text x="187" y="266" text-anchor="middle">查看列表</text>
+        <rect x="20" y="296" width="105" height="44" rx="8" fill="#fff" stroke="#c9d6e6"/><text x="72" y="322" text-anchor="middle">编辑修改</text>
+        <rect x="135" y="296" width="105" height="44" rx="8" fill="#fff" stroke="#c9d6e6"/><text x="187" y="322" text-anchor="middle">删除记录</text>
+        <rect x="255" y="240" width="105" height="44" rx="8" fill="#fff" stroke="#c9d6e6"/><text x="307" y="266" text-anchor="middle">临期预警</text>
+        <rect x="370" y="240" width="105" height="44" rx="8" fill="#fff" stroke="#c9d6e6"/><text x="422" y="266" text-anchor="middle">过期标记</text>
+        <rect x="255" y="296" width="105" height="44" rx="8" fill="#fff" stroke="#c9d6e6"/><text x="307" y="322" text-anchor="middle">订阅推送</text>
+        <rect x="370" y="296" width="105" height="44" rx="8" fill="#fff" stroke="#c9d6e6"/><text x="422" y="322" text-anchor="middle">播报开关</text>
+        <rect x="485" y="240" width="105" height="44" rx="8" fill="#fff" stroke="#c9d6e6"/><text x="537" y="322" text-anchor="middle">播报内容</text>
+        <rect x="485" y="296" width="105" height="44" rx="8" fill="#fff" stroke="#c9d6e6"/><text x="537" y="266" text-anchor="middle">重复播报</text>
+        <rect x="615" y="240" width="105" height="44" rx="8" fill="#fff" stroke="#c9d6e6"/><text x="667" y="266" text-anchor="middle">字体大小</text>
+        <rect x="730" y="240" width="105" height="44" rx="8" fill="#fff" stroke="#c9d6e6"/><text x="782" y="266" text-anchor="middle">提醒天数</text>
+        <rect x="615" y="296" width="105" height="44" rx="8" fill="#fff" stroke="#c9d6e6"/><text x="667" y="322" text-anchor="middle">子女绑定</text>
+        <rect x="730" y="296" width="105" height="44" rx="8" fill="#fff" stroke="#c9d6e6"/><text x="782" y="322" text-anchor="middle">使用帮助</text>
+      </g>
+      <line x1="130" y1="192" x2="80" y2="238" stroke="#b8c6d8" stroke-width="1.2" marker-end="url(#arr)"/>
+      <line x1="130" y1="192" x2="182" y2="238" stroke="#b8c6d8" stroke-width="1.2" marker-end="url(#arr)"/>
+      <line x1="110" y1="284" x2="75" y2="294" stroke="#b8c6d8" stroke-width="1.2"/>
+      <line x1="175" y1="284" x2="180" y2="294" stroke="#b8c6d8" stroke-width="1.2"/>
+      <line x1="330" y1="192" x2="310" y2="238" stroke="#b8c6d8" stroke-width="1.2" marker-end="url(#arr)"/>
+      <line x1="330" y1="192" x2="415" y2="238" stroke="#b8c6d8" stroke-width="1.2" marker-end="url(#arr)"/>
+      <line x1="310" y1="284" x2="310" y2="294" stroke="#b8c6d8" stroke-width="1.2"/>
+      <line x1="415" y1="284" x2="412" y2="294" stroke="#b8c6d8" stroke-width="1.2"/>
+      <line x1="530" y1="192" x2="537" y2="238" stroke="#b8c6d8" stroke-width="1.2" marker-end="url(#arr)"/>
+      <line x1="537" y1="284" x2="537" y2="294" stroke="#b8c6d8" stroke-width="1.2"/>
+      <line x1="730" y1="192" x2="672" y2="238" stroke="#b8c6d8" stroke-width="1.2" marker-end="url(#arr)"/>
+      <line x1="730" y1="192" x2="778" y2="238" stroke="#b8c6d8" stroke-width="1.2" marker-end="url(#arr)"/>
+      <line x1="672" y1="284" x2="672" y2="294" stroke="#b8c6d8" stroke-width="1.2"/>
+      <line x1="778" y1="284" x2="778" y2="294" stroke="#b8c6d8" stroke-width="1.2"/>
+    </svg>
+    <div class="figcap">图 1 · 功能架构图（常用功能入口深度均 ≤ 2 层）</div>
+  </div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section id="s4">
+  <h2 class="sec">四、核心功能详细设计</h2>
+
+  <div class="card">
+    <h3>1️⃣ 添加食品条目</h3>
+    <table>
+      <tr><th style="width:130px">字段</th><th>输入方式（适老化）</th><th style="width:180px">默认值 / 示例</th></tr>
+      <tr><td><b>食品名称</b> *</td><td>键盘输入 + <b>常用食品快捷贴片</b>（鸡蛋、牛奶、豆腐、猪肉、剩菜、水果…点一下直接填好），支持语音输入转文字</td><td>牛奶 🥛</td></tr>
+      <tr><td><b>购买日期</b> *</td><td>大号滚轮选择器（非键盘输入）；默认今天，多数情况不用动</td><td>今天</td></tr>
+      <tr><td><b>保质期至</b> *</td><td>两种方式：<b>① 直接选到期日</b>；② 选「几天后」大按钮（3天 / 7天 / 15天 / 30天 / 自定义），避免老人理解日历运算</td><td>7 天后</td></tr>
+      <tr><td><b>存储位置</b> *</td><td>四个大图标卡片单选：<b>❄️ 冷藏室 / 🧊 冷冻室 / 🚪 门架 / 🌡️ 常温</b>，带图片示意，点选后高亮放大</td><td>冷藏室</td></tr>
+      <tr><td>数量 / 备注</td><td>可选填，大按钮加减数量</td><td>1 盒</td></tr>
+    </table>
+    <div class="note">⚡ <b>极速添加模式</b>：所有字段都有合理默认值，老人只输入名称 → 点「保存」即可完成。熟练后单条记录 10 秒内完成。<br>🏷️ <b>常用食品库</b>：点快捷贴片时自动带入该类食品的常见保质期（如牛奶 7 天、鸡蛋 30 天），进一步减少输入。</div>
+  </div>
+
+  <div class="card">
+    <h3>2️⃣ 查看 · 编辑 · 删除</h3>
+    <ul>
+      <li><b>查看</b>：首页即列表，默认按「先过期在前」排序；顶部大标签页切换存储位置（全部 / 冷藏 / 冷冻 / 门架 / 常温），点击任意食品卡片进入详情。</li>
+      <li><b>编辑</b>：详情页中每个字段都是大输入区，修改后点底部「保存修改」；保存成功后语音播报「已保存」。</li>
+      <li><b>删除</b>：详情页底部红色大按钮「删除这条记录」→ 弹出二次确认弹窗（语音读出食品名：「要删除"牛奶"吗？」）→ 「确定删除」/「再想想」两个大按钮。</li>
+      <li><b>快速标记吃完了</b>：列表卡片上提供「✓ 吃完了」按钮，点击即归档删除，比进入详情再删更符合老人"处理掉"的心理模型。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>3️⃣ 临期提醒与过期标记</h3>
+    <p>食品状态分为三级，用 <b>颜色 + 图标 + 文字</b> 三重标识：</p>
+    <table>
+      <tr><th style="width:150px">状态</th><th>判定规则</th><th>视觉标识</th><th>提醒方式</th></tr>
+      <tr><td><span class="tag t-green">🟢 安全</span></td><td>距到期 &gt; 提醒天数（默认 3 天）</td><td>绿色「还有 X 天」</td><td>不做打扰</td></tr>
+      <tr><td><span class="tag t-orange">🟠 快到期</span></td><td>距到期 ≤ 3 天（可设置 1~7 天）</td><td>橙色底 + ⏰ 图标 +「快到期，还剩 X 天」</td><td>微信订阅消息推送 + 首页置顶 + 语音播报</td></tr>
+      <tr><td><span class="tag t-red">🔴 已过期</span></td><td>超过到期日</td><td>红色底 + 大号「⚠ 已过期 X 天」，卡片边框加粗闪烁角标</td><td>强提醒：推送 + 置顶 + 每次打开播报</td></tr>
+    </table>
+    <div class="warn">⚠️ 推送使用微信<b>订阅消息</b>，需在添加食品时顺手完成一次订阅授权（用大字说明 + 语音解释"同意后才能收到过期提醒"），并引导勾选"总是保持以上选择"。</div>
+  </div>
+
+  <div class="card">
+    <h3>4️⃣ 语音播报辅助</h3>
+    <ul>
+      <li><b>播报开关</b>：设置页 + 首页均有 🔊 大按钮，一键开/关。</li>
+      <li><b>播报时机</b>：① 打开小程序时播报「您有 2 样食品快到期，1 样已过期」；② 查看某食品详情时播报完整信息；③ 保存/删除成功后播报结果。</li>
+      <li><b>重听</b>：任何播报处有「🔊 再听一遍」按钮。</li>
+      <li><b>实现</b>：微信小程序内置 <code>wx.createInnerAudioContext</code> 或同声传译插件 TTS，语速设为 0.8 倍，音量随系统。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>5️⃣ 设置页（子女远程协助可选）</h3>
+    <ul>
+      <li>字体大小：标准 / 大 / 特大（特大为默认）</li>
+      <li>语音播报：开 / 关</li>
+      <li>临期提醒提前天数：1 / 2 / 3 / 5 / 7 天（默认 3 天）</li>
+      <li>子女绑定（可选）：子女扫码关联，到期前同步收到提醒，可远程帮长辈看冰箱</li>
+      <li>使用帮助：图文大字版操作指南，每页只讲一件事</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 5 ============ -->
+<section id="s5">
+  <h2 class="sec">五、页面结构与信息架构</h2>
+  <table>
+    <tr><th style="width:60px">编号</th><th style="width:150px">页面</th><th>主要内容</th><th style="width:230px">入口 / 去向</th></tr>
+    <tr><td>P1</td><td><b>首页 · 我的冰箱</b></td><td>状态摘要横幅（临期/过期数量）、存储位置大标签、食品卡片列表、底部「➕ 添加食品」超大按钮、底部标签栏</td><td>启动页 → P2 / P3 / P4 / P5</td></tr>
+    <tr><td>P2</td><td><b>添加食品页</b></td><td>名称输入 + 快捷贴片、日期滚轮、几天后大按钮、位置图标四选一、超大保存按钮</td><td>首页「➕」→ 保存后回首页</td></tr>
+    <tr><td>P3</td><td><b>食品详情 / 编辑页</b></td><td>大字展示全部字段，点击字段直接进入编辑态，底部「保存修改」+「删除」大按钮</td><td>点首页卡片 / 提醒中心卡片</td></tr>
+    <tr><td>P4</td><td><b>提醒中心</b></td><td>「已过期」「快到期」两个分组，倒计时大字排序，逐条直达详情</td><td>首页顶部摘要横幅 / 标签栏</td></tr>
+    <tr><td>P5</td><td><b>设置页</b></td><td>字体、语音、提醒天数、子女绑定、帮助</td><td>标签栏「设置」</td></tr>
+    <tr><td>P6</td><td><b>弹窗</b></td><td>删除二次确认、保存成功反馈、订阅消息授权引导</td><td>由对应操作触发</td></tr>
+  </table>
+
+  <div class="figure">
+    <svg viewBox="0 0 860 300" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei,sans-serif">
+      <defs><marker id="arr2" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2f6fed"/></marker></defs>
+      <g font-size="14">
+        <rect x="30" y="30" width="130" height="52" rx="10" fill="#eef4ff" stroke="#2f6fed" stroke-width="2"/>
+        <text x="95" y="52" text-anchor="middle" fill="#1a4dc2" font-weight="bold">P1 首页</text>
+        <text x="95" y="72" text-anchor="middle" fill="#4a5a6e">我的冰箱</text>
+        <rect x="240" y="30" width="130" height="52" rx="10" fill="#fff" stroke="#c9d6e6"/>
+        <text x="305" y="52" text-anchor="middle" fill="#1a2433" font-weight="bold">P2 添加</text>
+        <text x="305" y="72" text-anchor="middle" fill="#4a5a6e">两步完成</text>
+        <rect x="240" y="120" width="130" height="52" rx="10" fill="#fff" stroke="#c9d6e6"/>
+        <text x="305" y="142" text-anchor="middle" fill="#1a2433" font-weight="bold">P3 详情</text>
+        <text x="305" y="162" text-anchor="middle" fill="#4a5a6e">查看/编辑/删除</text>
+        <rect x="450" y="30" width="130" height="52" rx="10" fill="#fff" stroke="#c9d6e6"/>
+        <text x="515" y="52" text-anchor="middle" fill="#1a2433" font-weight="bold">P4 提醒中心</text>
+        <text x="515" y="72" text-anchor="middle" fill="#4a5a6e">临期 / 过期</text>
+        <rect x="660" y="30" width="130" height="52" rx="10" fill="#fff" stroke="#c9d6e6"/>
+        <text x="725" y="52" text-anchor="middle" fill="#1a2433" font-weight="bold">P5 设置</text>
+        <text x="725" y="72" text-anchor="middle" fill="#4a5a6e">字体/语音/天数</text>
+        <rect x="240" y="210" width="130" height="52" rx="10" fill="#fdecec" stroke="#d93a3a" stroke-width="2"/>
+        <text x="305" y="232" text-anchor="middle" fill="#b32b2b" font-weight="bold">删除确认弹窗</text>
+        <text x="305" y="252" text-anchor="middle" fill="#b32b2b">大按钮二次确认</text>
+      </g>
+      <g stroke="#2f6fed" stroke-width="2" fill="none" marker-end="url(#arr2)">
+        <line x1="160" y1="48" x2="238" y2="48"/>
+        <line x1="95" y1="82" x2="95" y2="146"/><line x1="95" y1="146" x2="238" y2="146"/>
+        <line x1="160" y1="70" x2="448" y2="56"/>
+        <line x1="370" y1="146" x2="448" y2="80"/>
+        <line x1="95" y1="82" x2="95" y2="260"/><line x1="95" y1="260" x2="655" y2="260"/><line x1="725" y1="260" x2="725" y2="84"/>
+      </g>
+      <g font-size="12" fill="#8291a3">
+        <text x="172" y="40">点➕</text>
+        <text x="108" y="150">点食品卡片</text>
+        <text x="330" y="112">保存成功→回首页</text>
+        <text x="382" y="44">顶部摘要</text>
+        <text x="640" y="278">标签栏「设置」</text>
+      </g>
+    </svg>
+    <div class="figcap">图 2 · 页面导航关系（所有核心路径 ≤ 2 层）</div>
+  </div>
+</section>
+
+<!-- ============ 6 ============ -->
+<section id="s6">
+  <h2 class="sec">六、重点页面布局说明</h2>
+
+  <h3>P1 首页 · 我的冰箱（信息密度最高、最关键的一页）</h3>
+  <div class="pages">
+    <div class="wireframe">
+      <div class="wf-head">我的冰箱</div>
+      <div style="background:#fdf3e4;border:1.5px solid #e8850c;border-radius:10px;padding:8px;margin-top:10px;font-weight:700;color:#b25f00;">⏰ 2 样快到期 · 1 样已过期<br><span style="font-weight:400;font-size:11px;">点这里查看 →</span></div>
+      <div class="wf-tabs"><span class="on">全部</span><span>冷藏</span><span>冷冻</span><span>门架</span><span>常温</span></div>
+      <div class="wf-item" style="border:2px solid #d93a3a;background:#fdecec;"><span><b>牛奶 🥛</b><br><span style="font-size:10.5px;">冷藏 · 10月3日买</span></span><span class="pill" style="background:#d93a3a;">⚠已过期2天</span></div>
+      <div class="wf-item" style="border:2px solid #e8850c;background:#fdf3e4;"><span><b>豆腐</b><br><span style="font-size:10.5px;">冷藏 · 10月4日买</span></span><span class="pill" style="background:#e8850c;">⏰还剩2天</span><span style="border:1.5px solid #1f9d5b;color:#1f9d5b;border-radius:8px;padding:2px 6px;font-weight:700;">✓吃完了</span></div>
+      <div class="wf-item"><span><b>猪肉 🥩</b><br><span style="font-size:10.5px;">冷冻 · 10月1日买</span></span><span class="pill" style="background:#1f9d5b;">还剩20天</span></div>
+      <div class="wf-item"><span><b>鸡蛋 🥚</b><br><span style="font-size:10.5px;">门架 · 9月28日买</span></span><span class="pill" style="background:#1f9d5b;">还剩23天</span></div>
+      <div class="wf-btn" style="height:56px;line-height:40px;font-size:17px;">➕ 添加食品</div>
+      <div class="wf-row" style="height:38px;"><div class="wf-block" style="font-size:11px;">📋 冰箱</div><div class="wf-block" style="font-size:11px;">⏰ 提醒</div><div class="wf-block" style="font-size:11px;">🔊 播报</div><div class="wf-block" style="font-size:11px;">⚙️ 设置</div></div>
+    </div>
+    <div style="max-width:520px;">
+      <ul>
+        <li><b>状态摘要横幅</b>：只在有临期/过期时出现，橙色/红色高亮，是首页第一视觉焦点，点击直达提醒中心。</li>
+        <li><b>存储位置标签</b>：5 个大标签横排切换，选中态蓝色填充，对应老人"打开冰箱哪个格子"的心智。</li>
+        <li><b>食品卡片</b>：名称（28px 加粗）+ 位置与购买日期（20px）+ 状态胶囊；临期/过期卡片整卡变色并加粗边框，一眼可见。卡片右侧提供「✓ 吃完了」快速处理。</li>
+        <li><b>添加按钮</b>：通栏超大按钮固定在列表下方（不在底部导航上，避免误触），100px 高，任何场景下 1 步触达。</li>
+        <li><b>底部标签栏</b>：冰箱 / 提醒 / 播报 / 设置 四项，图标 + 大字，各占 1/4 屏宽。</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>P2 添加食品页（单列表单，从上到下自然流动）</h3>
+  <div class="pages">
+    <div class="wireframe">
+      <div class="wf-head">添加食品</div>
+      <div class="wf-block" style="text-align:left;"><b style="font-size:13px;">名称</b><br><span style="border:1.5px solid #2f6fed;border-radius:8px;padding:6px;display:block;">牛奶 🥛</span><span style="display:block;margin-top:6px;font-size:10.5px;">快捷选择：</span><span style="font-size:10.5px;background:#eef4ff;border-radius:8px;padding:2px 6px;margin-right:4px;">鸡蛋</span><span style="font-size:10.5px;background:#eef4ff;border-radius:8px;padding:2px 6px;margin-right:4px;">牛奶</span><span style="font-size:10.5px;background:#eef4ff;border-radius:8px;padding:2px 6px;">豆腐</span> …</div>
+      <div class="wf-block" style="text-align:left;"><b style="font-size:13px;">放在哪里？</b><br><div class="wf-row"><div class="wf-block" style="background:#eef4ff;border:2px solid #2f6fed;">❄️<br>冷藏室</div><div class="wf-block">🧊<br>冷冻室</div></div><div class="wf-row"><div class="wf-block">🚪<br>门架</div><div class="wf-block">🌡️<br>常温</div></div></div>
+      <div class="wf-block" style="text-align:left;"><b style="font-size:13px;">几天后到期？</b><br><div class="wf-row"><div class="wf-block">3天</div><div class="wf-block" style="background:#eef4ff;border:2px solid #2f6fed;">7天</div><div class="wf-block">15天</div><div class="wf-block">30天</div></div><span style="font-size:10.5px;">或自己选日期：2026年10月12日 ▾</span></div>
+      <div class="wf-btn green" style="height:56px;line-height:40px;font-size:17px;">✓ 保存</div>
+    </div>
+    <div style="max-width:520px;">
+      <ul>
+        <li>单列纵向布局，一个屏幕只问一个问题，字号大、选项大。</li>
+        <li>「几天后到期」优先于日历选择，把日历心算变成数数，降低认知负担。</li>
+        <li>存储位置用<b>图标卡片</b>而非下拉框，点选后放大高亮，明确反馈。</li>
+        <li>保存按钮通栏绿色，保存成功 → 全屏大字「✓ 已保存 "牛奶"」+ 语音播报，1.5 秒后自动回首页。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7 ============ -->
+<section id="s7">
+  <h2 class="sec">七、临期与过期提醒机制</h2>
+  <div class="figure">
+    <svg viewBox="0 0 860 190" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei,sans-serif">
+      <rect x="40" y="70" width="420" height="52" rx="8" fill="#e9f7ef"/>
+      <text x="250" y="101" text-anchor="middle" fill="#1f9d5b" font-size="15" font-weight="bold">🟢 安全期（绿色显示，不打扰）</text>
+      <rect x="460" y="70" width="200" height="52" rx="8" fill="#fdf3e4"/>
+      <text x="560" y="101" text-anchor="middle" fill="#b25f00" font-size="15" font-weight="bold">🟠 临期窗口（默认3天）</text>
+      <rect x="660" y="70" width="150" height="52" rx="8" fill="#fdecec"/>
+      <text x="735" y="101" text-anchor="middle" fill="#b32b2b" font-size="15" font-weight="bold">🔴 已过期</text>
+      <text x="680" y="150" fill="#4a5a6e" font-size="13">到期日</text>
+      <text x="475" y="150" fill="#4a5a6e" font-size="13">进入临期窗口 → 每天推送一次</text>
+      <line x1="660" y1="60" x2="660" y2="135" stroke="#d93a3a" stroke-width="2" stroke-dasharray="5,4"/>
+      <line x1="460" y1="60" x2="460" y2="135" stroke="#e8850c" stroke-width="2" stroke-dasharray="5,4"/>
+      <path d="M40,160 L810,160" stroke="#8291a3" stroke-width="1.5" marker-end="url(#arr)"/>
+      <text x="60" y="182" fill="#8291a3" font-size="13">购买日 →</text>
+    </svg>
+    <div class="figcap">图 3 · 食品生命周期状态时间轴</div>
+  </div>
+  <table>
+    <tr><th style="width:130px">触发时机</th><th>动作</th></tr>
+    <tr><td>进入临期窗口</td><td>微信订阅消息：「牛奶还有 3 天到期，请尽快食用」；首页横幅计数 +1</td></tr>
+    <tr><td>临期内每天上午 9:00</td><td>聚合推送一次当日全部临期清单（一条消息列全，避免多次打扰）</td></tr>
+    <tr><td>到期日当天 / 过期</td><td>红色强提醒推送；卡片红色标记；打开小程序时语音播报「⚠ 有食品已过期」</td></tr>
+    <tr><td>用户处理完毕</td><td>点「✓ 吃完了」或删除后，状态与计数即时更新并播报确认</td></tr>
+  </table>
+</section>
+
+<!-- ============ 8 ============ -->
+<section id="s8">
+  <h2 class="sec">八、语音播报设计</h2>
+  <table>
+    <tr><th style="width:190px">场景</th><th>播报文案示例</th></tr>
+    <tr><td>打开小程序</td><td>"您有 2 样食品快到期，1 样已经过期。牛奶已过期 2 天，请注意。"</td></tr>
+    <tr><td>查看详情</td><td>"牛奶，10 月 3 日买的，放在冷藏室，10 月 10 日到期，已经过期 2 天了。"</td></tr>
+    <tr><td>保存成功</td><td>"已保存，牛奶，放冷藏室，7 天后到期。"</td></tr>
+    <tr><td>删除确认</td><td>"要删除牛奶吗？确定请按红色按钮。"</td></tr>
+    <tr><td>添加引导</td><td>"先说食品的名字，也可以按下面的常用食品，比如鸡蛋、牛奶。"</td></tr>
+  </table>
+  <div class="note">💡 播报规则：语速 0.8 倍、普通话女声；每段播报旁配「🔊 再听一遍」按钮；播报开关状态记忆在本地，无需每次设置。</div>
+</section>
+
+<!-- ============ 9 ============ -->
+<section id="s9">
+  <h2 class="sec">九、视觉规范（配色 / 字号 / 尺寸）</h2>
+  <h3>9.1 状态配色（高对比度）</h3>
+  <table>
+    <tr><th>用途</th><th>颜色</th><th>色值</th><th>对比度（白字/黑字）</th></tr>
+    <tr><td>主色 / 主按钮</td><td><span class="tag t-blue">信任蓝</span></td><td>#2F6FED</td><td>白字 4.6:1 ✓</td></tr>
+    <tr><td>安全状态</td><td><span class="tag t-green">安全绿</span></td><td>#1F9D5B</td><td>白字 4.5:1 ✓</td></tr>
+    <tr><td>临期状态</td><td><span class="tag t-orange">临期橙</span></td><td>#E8850C</td><td>深棕字 #7A4A00 ✓</td></tr>
+    <tr><td>过期状态 / 删除</td><td><span class="tag t-red">警示红</span></td><td>#D93A3A</td><td>白字 4.9:1 ✓</td></tr>
+    <tr><td>正文文字 / 背景</td><td>近黑 / 米白</td><td>#1A2433 / #F7F9FB</td><td>15.1:1 ✓✓</td></tr>
+  </table>
+  <h3>9.2 字号规范（特大档）</h3>
+  <table>
+    <tr><th>层级</th><th>字号 / 行高</th><th>字重</th><th>用途</th></tr>
+    <tr><td>页面大标题</td><td>40px / 1.3</td><td>700</td><td>「我的冰箱」「添加食品」</td></tr>
+    <tr><td>状态摘要 / 过期警示</td><td>32px / 1.3</td><td>700</td><td>「⚠ 已过期 2 天」</td></tr>
+    <tr><td>食品名称 / 按钮</td><td>28px / 1.4</td><td>600</td><td>卡片标题、按钮文字</td></tr>
+    <tr><td>正文 / 字段说明</td><td>24px / 1.6</td><td>400</td><td>日期、位置、提示语</td></tr>
+    <tr><td>辅助信息下限</td><td>20px</td><td>400</td><td>任何文字不得小于 20px</td></tr>
+  </table>
+  <h3>9.3 尺寸规范</h3>
+  <table>
+    <tr><th>元素</th><th>规格</th></tr>
+    <tr><td>主按钮（添加/保存）</td><td>通栏 × 96~100px，圆角 20px</td></tr>
+    <tr><td>次要按钮（删除/再想想）</td><td>通栏 × 88px</td></tr>
+    <tr><td>食品卡片</td><td>通栏 × ≥ 128px，内边距 24px，卡片间距 16px</td></tr>
+    <tr><td>存储位置图标卡</td><td>约 150 × 150px，图标 56px + 文字 24px</td></tr>
+    <tr><td>底部标签栏</td><td>高 120px（含安全区），图标 48px + 文字 20px</td></tr>
+    <tr><td>点击热区最小值</td><td>88 × 88px，相邻可点元素间距 ≥ 16px</td></tr>
+  </table>
+</section>
+
+<!-- ============ 10 ============ -->
+<section id="s10">
+  <h2 class="sec">十、技术实现建议</h2>
+  <table>
+    <tr><th style="width:190px">模块</th><th>方案</th></tr>
+    <tr><td>数据存储</td><td><b>微信云开发</b>（云数据库 + 云函数）：支持订阅消息推送、子女远程查看；纯本地版可先用 <code>wx.setStorageSync</code> 起步</td></tr>
+    <tr><td>食品数据模型</td><td><code>{ id, name, buyDate, expireDate, location(冷藏/冷冻/门架/常温), quantity, note, status(安全/临期/过期), createdAt }</code>，状态由到期日每日计算，不落库</td></tr>
+    <tr><td>定时检查</td><td>云函数每日 8:50 定时触发器扫描临期/过期食品，9:00 聚合发送订阅消息</td></tr>
+    <tr><td>语音播报</td><td>同声传译插件（WechatSI）TTS 或预生成音频；微信「关怀模式」API（<code>wx.getSystemInfo</code> 判断）联动放大字体</td></tr>
+    <tr><td>无障碍</td><td>所有可点元素加 <code>aria-label</code>；支持微信原生「文字转语音/关怀模式」；优先适配系统大字体模式</td></tr>
+    <tr><td>日期计算</td><td>全部基于「自然日」计算（忽略时分），避免跨时区/临界时间的显示混乱</td></tr>
+    <tr><td>子女绑定（V2）</td><td>家庭共享：子女扫码加入同一家庭空间，收到同样的到期推送，可代为添加/删除</td></tr>
+  </table>
+  <div class="note">🚀 <b>迭代路线建议</b>：V1（本地存储 + 列表/添加/删除/临期标记 + 语音播报）→ V1.5（订阅消息推送）→ V2（云开发 + 子女家庭共享 + 常用食品库云端同步）。</div>
+</section>
+
+<footer>冰箱食品记录小程序 · 适老化设计方案 V1.0 · 2026-10-05</footer>
+</div>
+</body>
+</html>

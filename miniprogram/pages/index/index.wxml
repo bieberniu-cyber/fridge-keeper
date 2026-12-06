@@ -1,0 +1,115 @@
+<view class="page {{fontClass}}">
+  <!-- 顶部分类：食品 / 保健品 / 生活用品 -->
+  <view class="cat-tabs">
+    <view
+      wx:for="{{cats}}" wx:key="k"
+      class="cat-tab {{cat === item.k ? 'on' : ''}}"
+      data-k="{{item.k}}" bindtap="switchCat" hover-class="tap"
+    >{{item.icon}} {{item.t}}</view>
+  </view>
+
+  <!-- 状态摘要横幅：临期 / 过期 / 吃得慢 / 补货，点击直达提醒中心 -->
+  <view class="banner {{banner.cls}}" bindtap="goReminder" hover-class="tap">
+    <text class="t-banner">{{banner.text}}</text>
+    <text class="t-aux" wx:if="{{banner.cls !== 'none'}}">查看 ›</text>
+  </view>
+
+  <!-- 存储位置标签（仅食品） -->
+  <view class="loc-tabs" wx:if="{{cat === 'food'}}">
+    <view
+      wx:for="{{locTabs}}" wx:key="*this"
+      class="loc-tab {{activeLoc === index ? 'on' : ''}}"
+      data-i="{{index}}" bindtap="switchLoc" hover-class="tap"
+    >{{item}}</view>
+  </view>
+
+  <!-- 保健品：功效分类直达条（同类放一起，点一下直接滚过去） -->
+  <view wx:if="{{cat === 'health' && sections.length}}" class="grp-bar">
+    <view class="grp-bar-inner">
+      <view
+        wx:for="{{sections}}" wx:key="k"
+        class="grp-chip {{activeSection === item.k ? 'on' : ''}}"
+        data-k="{{item.k}}" bindtap="jumpGroup" hover-class="tap"
+      >{{item.icon}} {{item.s}}<text class="grp-num">{{item.count}}</text></view>
+    </view>
+  </view>
+
+  <!-- 卡片列表：食品按到期日；保健品分组后组内按到期日；用品存量少在前 -->
+  <block wx:if="{{rows.length > 0}}">
+    <block wx:for="{{rows}}" wx:key="key">
+      <!-- 分组小标题（保健品） -->
+      <view wx:if="{{item.type === 'head'}}" class="grp-head" id="grp-{{item.k}}">
+        <text class="grp-head-t">{{item.icon}} {{item.t}}</text>
+        <text class="grp-head-n">{{item.count}} 样 · {{item.minLabel}}</text>
+      </view>
+      <!-- 物品卡片 -->
+      <view
+        wx:else
+        class="food-card {{item.category !== 'supply' ? item.status.code : (item.stock.code === 'out' ? 'expired' : (item.stock.code === 'low' ? 'soon' : ''))}}"
+        data-id="{{item.id}}" bindtap="openDetail" hover-class="tap"
+      >
+        <view class="card-top">
+          <image wx:if="{{item.image}}" class="card-thumb" src="{{item.image}}" mode="aspectFill" />
+          <view class="card-main">
+            <view class="t-name">{{item.name}}</view>
+            <!-- 关键信息拆成小标签：位置 / 数量 / 规格 / 到期（到期按状态上色） -->
+            <view class="meta-row" wx:if="{{item.category !== 'supply'}}">
+              <text class="meta">📍 {{item.location}}</text>
+              <text class="meta">📦 {{item.qtyLabel}}</text>
+              <text class="meta" wx:if="{{item.specLabel}}">{{item.specLabel}}</text>
+              <text class="meta due {{item.status.code}}">⏳ {{item.expireCN}}到期</text>
+              <text class="meta" wx:if="{{item.doseLabel}}">💊 {{item.doseLabel}}</text>
+              <text class="meta" wx:if="{{item.supplyLabel}}">{{item.supplyLabel}}</text>
+            </view>
+            <view class="meta-row" wx:else>
+              <text class="meta">📦 {{item.qtyLabel}}</text>
+            </view>
+          </view>
+          <view wx:if="{{item.category !== 'supply'}}" class="pill {{item.status.code}}">{{item.status.label}}</view>
+          <view wx:else class="pill {{item.stock.code}}">{{item.stock.label}}</view>
+        </view>
+        <!-- 进度落后提示（仅食品） -->
+        <view class="card-plan" wx:if="{{item.plan && item.plan.behind}}">📖 {{item.plan.warnLabel}}</view>
+        <!-- 每日用量吃不完提示 -->
+        <view class="card-plan" wx:if="{{item.doseWarn}}">💊 {{item.doseWarn}}</view>
+        <view class="card-actions">
+          <view class="stepper">
+            <view class="stepper-btn" data-id="{{item.id}}" catchtap="quickPlus" hover-class="tap">＋1</view>
+            <view class="stepper-btn" data-id="{{item.id}}" catchtap="quickMinus" hover-class="tap">－1</view>
+          </view>
+          <view
+            class="btn-finish {{item.category === 'supply' ? 'del' : ''}}"
+            data-id="{{item.id}}" catchtap="askRemove" hover-class="tap"
+          >{{item.category !== 'supply' ? '✓ 吃完了' : '🗑 删除'}}</view>
+        </view>
+      </view>
+    </block>
+  </block>
+
+  <view wx:if="{{items.length === 0}}" class="empty">
+    <view class="empty-ico">🧊</view>
+    <view class="empty-title">{{emptyText}}</view>
+    <view class="empty-sub">点下面的大按钮，拍一张包装<br />名称、日期会自动填好</view>
+  </view>
+
+  <!-- 语音播报一键开关 -->
+  <view class="voice-row" bindtap="toggleVoice" hover-class="tap">
+    <text class="t-body">{{voiceOn ? '🔊 语音播报：开' : '🔈 语音播报：关'}}</text>
+    <text class="t-aux">点这里切换</text>
+  </view>
+
+  <!-- 底部通栏超大添加按钮 -->
+  <view class="add-bar">
+    <view class="btn btn-primary" bindtap="goAdd" hover-class="tap-btn">{{cat === 'food' ? '➕ 添加食品' : (cat === 'health' ? '➕ 添加保健品' : '➕ 添加用品')}}</view>
+  </view>
+
+  <!-- 二次确认弹窗（大按钮） -->
+  <view class="mask" wx:if="{{showModal}}" catchtap="cancelModal">
+    <view class="dialog" catchtap="noop">
+      <view class="dlg-title">{{modalText}}</view>
+      <view class="dlg-sub t-body">删除后无法恢复</view>
+      <view class="btn btn-danger solid" bindtap="confirmRemove" hover-class="tap-btn">{{modalOk}}</view>
+      <view class="btn btn-plain dlg-gap" bindtap="cancelModal" hover-class="tap-btn">再想想</view>
+    </view>
+  </view>
+</view>

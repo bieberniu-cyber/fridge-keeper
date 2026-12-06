@@ -1,0 +1,110 @@
+<view class="page {{fontClass}}">
+  <view class="t-page">设置</view>
+
+  <!-- 家庭共用 -->
+  <view class="set-row">
+    <view class="set-label">👪 家庭共用</view>
+
+    <!-- 还没有家庭：创建 / 加入 -->
+    <block wx:if="{{!hasFamily}}">
+      <view class="set-note t-body mb-16">
+        创建家庭后，全家人看到的是同一份清单：谁加了食品、谁吃掉了，大家都能看到。
+      </view>
+      <block wx:if="{{joinMode === 'none'}}">
+        <view class="btn btn-primary green dlg-gap" bindtap="startCreate" hover-class="tap-btn">🏡 创建一个家庭</view>
+        <view class="btn btn-primary blue dlg-gap" bindtap="startJoin" hover-class="tap-btn">🔗 用家庭码加入</view>
+      </block>
+      <block wx:if="{{joinMode === 'create'}}">
+        <input class="name-input" value="{{joinNick}}" bindinput="onNickInput"
+          placeholder="填您的称呼（如：爸爸、妈妈），可不填" placeholder-class="ph" />
+        <view class="btn btn-primary green dlg-gap {{busy ? 'disabled' : ''}}" bindtap="doCreate" hover-class="tap-btn">✓ 创建家庭</view>
+        <view class="btn btn-plain dlg-gap" bindtap="cancelJoin" hover-class="tap-btn">取消</view>
+      </block>
+      <block wx:if="{{joinMode === 'join'}}">
+        <input class="name-input" type="number" maxlength="6" value="{{joinCode}}" bindinput="onCodeInput"
+          placeholder="输入家人给您的 6 位数字家庭码" placeholder-class="ph" />
+        <input class="name-input mt-16" value="{{joinNick}}" bindinput="onNickInput"
+          placeholder="填您的称呼（如：儿子、女儿），可不填" placeholder-class="ph" />
+        <view class="btn btn-primary green dlg-gap {{busy ? 'disabled' : ''}}" bindtap="doJoin" hover-class="tap-btn">✓ 加入家庭</view>
+        <view class="btn btn-plain dlg-gap" bindtap="cancelJoin" hover-class="tap-btn">取消</view>
+      </block>
+    </block>
+
+    <!-- 已有家庭：展示家庭码和成员 -->
+    <block wx:else>
+      <view class="fam-code-card" bindtap="copyCode" hover-class="tap">
+        <view class="fam-code-num">{{family.code}}</view>
+        <view class="t-aux">👆 点一下复制，发给家人；家人在「设置 → 用家庭码加入」里输入，就能一起用了</view>
+      </view>
+      <view class="fam-members">
+        <view class="fam-member" wx:for="{{members}}" wx:key="id">👤 {{item.label}}</view>
+      </view>
+      <view class="btn btn-plain dlg-gap" bindtap="askLeave" hover-class="tap-btn">退出这个家庭</view>
+    </block>
+  </view>
+
+  <!-- 同步状态 -->
+  <view class="set-row">
+    <view class="set-label">☁️ 同步</view>
+    <view class="set-note t-body mb-16">
+      {{loginOk ? lastSync : '⚠ 微信登录没完成，暂时只在手机上记录'}}
+    </view>
+    <view class="set-note t-aux mb-16">📷 {{photoTxt}}</view>
+    <view wx:if="{{photoHint}}" class="photo-hint t-aux">{{photoHint}}</view>
+    <view wx:if="{{photoNeedBackup}}" class="btn btn-plain dlg-gap mb-16" bindtap="backupPhotos" hover-class="tap-btn">
+      ☁️ 把本机照片备份到云端
+    </view>
+    <view class="btn btn-primary blue dlg-gap" bindtap="{{loginOk ? 'refreshSync' : 'retryLogin'}}" hover-class="tap-btn">
+      {{loginOk ? '↻ 立即同步' : '重新登录微信'}}
+    </view>
+  </view>
+
+  <!-- 字体大小 -->
+  <view class="set-row">
+    <view class="set-label">🔠 字体大小</view>
+    <view class="set-opts">
+      <view
+        wx:for="{{fontOpts}}" wx:key="v"
+        class="set-opt {{fontSize === item.v ? 'on' : ''}}"
+        data-v="{{item.v}}" bindtap="setFont" hover-class="tap"
+      >{{item.t}}</view>
+    </view>
+  </view>
+
+  <!-- 语音播报 -->
+  <view class="set-row">
+    <view class="set-label">🔊 语音播报</view>
+    <view class="set-opts">
+      <view class="set-opt {{voice ? 'on' : ''}}" data-v="on" bindtap="setVoice" hover-class="tap">开</view>
+      <view class="set-opt {{!voice ? 'on' : ''}}" data-v="off" bindtap="setVoice" hover-class="tap">关</view>
+    </view>
+  </view>
+
+  <!-- 提醒提前天数 -->
+  <view class="set-row">
+    <view class="set-label">⏰ 提前几天提醒</view>
+    <view class="set-opts">
+      <view
+        wx:for="{{dayOpts}}" wx:key="*this"
+        class="set-opt {{remindDays === item ? 'on' : ''}}"
+        data-v="{{item}}" bindtap="setDays" hover-class="tap"
+      >{{item}}天</view>
+    </view>
+  </view>
+
+  <!-- 拍照识别说明 -->
+  <view class="set-row">
+    <view class="set-label">📷 拍照识别（AI）</view>
+    <view class="set-note t-aux">
+      ✓ 已经开通，不需要填任何密钥。拍照后自动认出食品名称、日期和存放位置；识别由云端统一提供，个别时候换一个更聪明的引擎自动重试。
+    </view>
+  </view>
+
+  <view class="set-row">
+    <view class="set-label">💡 小提示</view>
+    <view class="set-note t-aux">
+      <view>食品快到期时，打开小程序会自动语音告诉您。</view>
+      <view class="mt-8">🟠 橙色表示快到期　🔴 红色表示已过期　🟢 绿色表示还新鲜。</view>
+    </view>
+  </view>
+</view>

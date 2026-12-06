@@ -1,0 +1,24 @@
+# ---- 依赖 ----
+node_modules/
+miniprogram/node_modules/
+miniprogram/miniprogram_npm/
+
+# ---- 本地与私有配置 ----
+project.private.config.json
+miniprogram/project.private.config.json
+.env
+*.key
+
+# 真实云服务 key（仓库里只保留 config.example.js 模板）
+miniprogram/config.js
+
+# ---- 工具与系统 ----
+.workbuddy/
+.wbapp_*
+.DS_Store
+Thumbs.db
+
+# ---- 临时文件 ----
+tmp_*
+*_tmp.json
+*.log

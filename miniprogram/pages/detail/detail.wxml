@@ -1,0 +1,196 @@
+<view class="page {{fontClass}}" wx:if="{{food}}">
+  <!-- 照片（可多张）：点开看大图，可补拍、可删除 -->
+  <view class="photo-grid detail" wx:if="{{food.images.length}}">
+    <view class="photo-cell" wx:for="{{food.images}}" wx:key="*this">
+      <image class="photo-thumb" src="{{item}}" mode="aspectFill" data-i="{{index}}" bindtap="previewPhoto" />
+      <view class="photo-x" data-i="{{index}}" catchtap="removePhoto">✕</view>
+    </view>
+    <view class="photo-cell add" wx:if="{{food.images.length < 9}}" bindtap="addPhoto" hover-class="tap">
+      <view class="photo-add-ico">📷</view>
+      <view class="photo-add-txt">加一张</view>
+    </view>
+  </view>
+  <view class="t-aux photo-tip" wx:if="{{food.images.length}}">点照片放大看，最多存 9 张 ›</view>
+  <view class="photo-lost" wx:if="{{!food.images.length && food.photosLost}}">
+    原来的 {{food.photosLost}} 张照片现在打不开了——当时只存在手机里、没传上云，本机缓存被清理或换了手机就没了。重新拍一张就能补回来。
+  </view>
+  <view class="btn btn-plain photo-add-btn" wx:if="{{!food.images.length}}" bindtap="addPhoto" hover-class="tap-btn">📷 拍照 / 加照片</view>
+
+  <!-- 状态卡 -->
+  <view class="food-card {{food.category !== 'supply' ? food.status.code : (food.stock.code === 'out' ? 'expired' : (food.stock.code === 'low' ? 'soon' : ''))}}" style="margin-top:8rpx;">
+    <view class="card-top">
+      <view class="t-name">{{food.name}}</view>
+      <view wx:if="{{food.category !== 'supply'}}" class="pill {{food.status.code}}">{{food.status.label}}</view>
+      <view wx:else class="pill {{food.stock.code}}">{{food.stock.label}}</view>
+    </view>
+    <view class="meta-row" wx:if="{{food.specLabel || food.dailyDose > 0}}">
+      <text class="meta" wx:if="{{food.specLabel}}">📦 {{food.specLabel}}</text>
+      <text class="meta" wx:if="{{food.dailyDose > 0}}">💊 {{food.people > 1 ? '每人每天 ' + food.dailyDose + planUnit + ' × ' + food.people + '人' : '每天 ' + food.dailyDose + planUnit}}</text>
+      <text class="meta" wx:if="{{doseSupplyTxt}}">{{doseSupplyTxt}}</text>
+    </view>
+  </view>
+
+  <!-- 分类：放错了随时改回来，不用重新录一遍 -->
+  <view class="form-group">
+    <view class="form-label">属于哪一类？</view>
+    <view class="cat-tabs">
+      <view
+        wx:for="{{cats}}" wx:key="k"
+        class="cat-tab {{food.category === item.k ? 'on' : ''}}"
+        data-k="{{item.k}}" bindtap="pickCat" hover-class="tap"
+      >{{item.icon}} {{item.t}}</view>
+    </view>
+    <view class="t-aux mt-12">放错分类了？点一下改过来，再点下面「保存修改」。</view>
+  </view>
+
+  <!-- 食用进度计划（仅食品） -->
+  <view class="form-group" wx:if="{{food.plan}}">
+    <view class="form-label">📖 吃的进度</view>
+    <view class="plan-line t-body">按计划{{food.plan.paceLabel}}</view>
+    <view class="plan-line t-body">{{food.plan.needLabel}}</view>
+    <view class="plan-bar">
+      <view class="plan-fill {{food.plan.behind ? 'slow' : ''}}" style="width: {{food.plan.pct}}%;"></view>
+    </view>
+    <view class="t-aux plan-pct">已经吃了 {{food.plan.pct}}%（原来 {{food.initialQty}}{{food.planUnit}}，还剩 {{remainSmall}}{{food.planUnit}}）</view>
+    <view class="plan-warn" wx:if="{{food.plan.behind}}">{{food.plan.warnLabel}}</view>
+  </view>
+
+  <!-- 名称 -->
+  <view class="form-group">
+    <view class="form-label">名称</view>
+    <input class="name-input" value="{{food.name}}" bindinput="onName" placeholder="名称" placeholder-class="ph" />
+  </view>
+
+  <!-- 功效分类（保健品）：同类的会排在一起 -->
+  <view class="form-group" wx:if="{{food.category === 'health'}}">
+    <view class="form-label">功效分类（同类排在一起）</view>
+    <view class="unit-chips" style="margin-top:0;">
+      <view
+        wx:for="{{healthGroups}}" wx:key="k"
+        class="chip {{groupKey === item.k ? 'on' : ''}}"
+        data-k="{{item.k}}" bindtap="pickGroup" hover-class="tap"
+      >{{item.icon}} {{item.s}}</view>
+    </view>
+    <view class="ai-group-btn {{groupBusy ? 'busy' : ''}}" bindtap="aiGroup" hover-class="tap">{{groupBusy ? '🤖 AI 正在分组…' : '🤖 让 AI 重新分组'}}</view>
+    <view class="t-aux mt-12">默认是 AI 按名称判断的，判断不对点上面改。</view>
+  </view>
+
+  <!-- 数量：两级单位（大包装 × 小单位，或散装） -->
+  <view class="form-group">
+    <view class="form-label">还有多少？</view>
+    <view class="qty-row">
+      <view class="step-btn" bindtap="decQty" hover-class="tap">－</view>
+      <view class="qty-num">{{food.quantity}} {{food.unit}}</view>
+      <view class="step-btn" bindtap="incQty" hover-class="tap">＋</view>
+    </view>
+    <block wx:if="{{food.category !== 'supply'}}">
+      <view class="t-aux mt-24">整盒整瓶买的（大包装）：</view>
+      <view class="unit-chips">
+        <view
+          wx:for="{{bigUnits}}" wx:key="*this"
+          class="chip {{food.unit === item && isBigUnit ? 'on' : ''}}"
+          data-u="{{item}}" bindtap="pickBigUnit" hover-class="tap"
+        >{{item}}</view>
+      </view>
+      <view class="t-aux mt-16">散装按份买的（鱼、肉、青菜）：</view>
+      <view class="unit-chips">
+        <view
+          wx:for="{{looseUnits}}" wx:key="*this"
+          class="chip {{food.unit === item && !isBigUnit ? 'on' : ''}}"
+          data-u="{{item}}" bindtap="pickLooseUnit" hover-class="tap"
+        >{{item}}</view>
+      </view>
+
+      <block wx:if="{{isBigUnit}}">
+        <view class="t-aux mt-24">一个{{food.unit}}里有几{{food.smallName || '小包'}}？</view>
+        <view class="spec-row">
+          <view class="spec-mid">1{{food.unit}} =</view>
+          <input class="spec-input" type="number" value="{{food.packSizeStr}}" bindinput="onPackSize" placeholder="几" placeholder-class="ph" />
+          <view class="spec-mid">{{food.smallName || '小包'}}</view>
+        </view>
+        <view class="t-aux mt-16">小单位叫什么：</view>
+        <view class="unit-chips">
+          <view
+            wx:for="{{smallUnits}}" wx:key="*this"
+            class="chip {{food.smallName === item ? 'on' : ''}}"
+            data-u="{{item}}" bindtap="pickSmallUnit" hover-class="tap"
+          >{{item}}</view>
+        </view>
+        <view class="t-aux mt-12" wx:if="{{food.packSize > 0}}">📦 共 {{remainSmall}} {{food.smallName || '小包'}}</view>
+      </block>
+    </block>
+    <view class="unit-chips" wx:if="{{food.category === 'supply'}}">
+      <view
+        wx:for="{{units}}" wx:key="*this"
+        class="chip {{food.unit === item ? 'on' : ''}}"
+        data-u="{{item}}" bindtap="pickUnit" hover-class="tap"
+      >{{item}}</view>
+    </view>
+  </view>
+
+  <!-- 日期（食品/保健品） -->
+  <view class="form-group" wx:if="{{food.category !== 'supply'}}">
+    <view class="form-label">购买日期</view>
+    <picker mode="date" value="{{food.buyDate}}" end="{{todayStr}}" bindchange="onBuy">
+      <view class="picker-value"><text>{{food.buyDateCN}}</text><text class="t-aux">修改 ›</text></view>
+    </picker>
+    <block wx:if="{{food.prodDate}}">
+      <view class="form-label">生产日期</view>
+      <picker mode="date" value="{{food.prodDate}}" end="{{todayStr}}" bindchange="onProd">
+        <view class="picker-value"><text>{{food.prodDateCN}}</text><text class="t-aux">修改 ›</text></view>
+      </picker>
+      <view class="t-aux" wx:if="{{food.shelfLife}}">保质期 {{food.shelfLife}}，改生产日期会自动重算到期日</view>
+    </block>
+    <view class="form-label mt-16">到期日期</view>
+    <picker mode="date" value="{{food.expireDate}}" start="{{todayStr}}" bindchange="onExpire">
+      <view class="picker-value mb-0"><text>{{food.expireDateCN}}</text><text class="t-aux">修改 ›</text></view>
+    </picker>
+  </view>
+
+  <!-- 每日用量（食品/保健品选填）：每人每天 × 人数 = 每天总消耗 -->
+  <view class="form-group" wx:if="{{food.category !== 'supply'}}">
+    <view class="form-label">每人每天吃/用几{{planUnit}}？<text class="q">（选填）</text></view>
+    <view class="spec-row">
+      <view class="spec-mid">每人每天</view>
+      <input class="spec-input" type="digit" value="{{food.doseStr}}" bindinput="onDose" placeholder="数量" placeholder-class="ph" />
+      <view class="spec-mid">{{planUnit}}</view>
+    </view>
+
+    <view class="form-label mt-24">几个人一起吃？</view>
+    <view class="qty-row">
+      <view class="step-btn sm" bindtap="decPeople" hover-class="tap">－</view>
+      <view class="qty-num sm">{{food.people || 1}} 人</view>
+      <view class="step-btn sm" bindtap="incPeople" hover-class="tap">＋</view>
+    </view>
+    <view class="t-aux mt-16" wx:if="{{doseSupplyTxt}}">💊 {{doseSupplyTxt}}</view>
+  </view>
+
+  <!-- 存储位置（食品/保健品） -->
+  <view class="form-group" wx:if="{{food.category !== 'supply'}}">
+    <view class="form-label">放在哪里</view>
+    <view class="loc-grid">
+      <view
+        wx:for="{{locations}}" wx:key="*this"
+        class="loc-item {{food.location === item ? 'on' : ''}}"
+        data-i="{{index}}" bindtap="pickLoc" hover-class="tap"
+      >
+        <view class="ico">{{locIcons[item]}}</view>{{item}}
+      </view>
+    </view>
+  </view>
+
+  <!-- 操作区：保存是主操作，吃完/删除降一级 -->
+  <view class="btn btn-primary" bindtap="save" hover-class="tap-btn">✓ 保存修改</view>
+  <view class="btn btn-ok dlg-gap" bindtap="askFinish" hover-class="tap-btn">{{food.category !== 'supply' ? '✓ 吃完了 / 扔掉了，记入历史' : '✓ 用完了，删除记录'}}</view>
+  <view class="btn btn-danger dlg-gap" bindtap="askDelete" hover-class="tap-btn">🗑 不记了，直接删除</view>
+
+  <!-- 二次确认弹窗 -->
+  <view class="mask" wx:if="{{showModal}}" catchtap="cancelModal">
+    <view class="dialog" catchtap="noop">
+      <view class="dlg-title">{{modalText}}</view>
+      <view class="dlg-sub t-body">删除后无法恢复</view>
+      <view class="btn btn-danger solid" bindtap="confirmModal" hover-class="tap-btn">🗑 确定删除</view>
+      <view class="btn btn-plain dlg-gap" bindtap="cancelModal" hover-class="tap-btn">再想想</view>
+    </view>
+  </view>
+</view>

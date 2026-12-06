@@ -1,0 +1,48 @@
+<view class="page {{fontClass}}">
+  <view class="t-page">历史记录</view>
+
+  <!-- 统计 -->
+  <view class="hist-stats" wx:if="{{records.length > 0}}">
+    <view class="hist-stat green">✓ 吃掉 {{eatenCount}} 样</view>
+    <view class="hist-stat red">🗑 扔掉 {{thrownCount}} 样</view>
+    <view class="hist-stat red" wx:if="{{wastedCount > 0}}">其中过期浪费 {{wastedCount}} 样</view>
+  </view>
+
+  <block wx:if="{{records.length > 0}}">
+    <view
+      wx:for="{{records}}" wx:key="id"
+      class="food-card hist-card"
+      data-id="{{item.id}}" bindtap="askDelete" hover-class="tap"
+    >
+      <view class="card-top">
+        <image wx:if="{{item.image}}" class="card-thumb" src="{{item.image}}" mode="aspectFill" />
+        <view class="card-main">
+          <view class="t-name">{{item.name}}</view>
+          <view class="meta-row">
+            <text class="meta">📦 {{item.qtyLabel}}</text>
+            <text class="meta">🛒 {{item.buyCN}}买</text>
+            <text class="meta">✅ {{item.finishCN}}处理完</text>
+          </view>
+        </view>
+        <view class="hist-badge {{item.badgeCls}}">{{item.badgeText}}</view>
+      </view>
+    </view>
+    <view class="t-aux hist-tip">点一条记录可以删除它</view>
+  </block>
+
+  <view wx:else class="empty">
+    <view class="empty-ico">📒</view>
+    <view class="empty-title">还没有处理完的东西</view>
+    <view class="empty-sub">吃完或扔掉的食品、保健品会记到这里</view>
+  </view>
+
+  <!-- 删除确认弹窗 -->
+  <view class="mask" wx:if="{{showModal}}" catchtap="cancelModal">
+    <view class="dialog" catchtap="noop">
+      <view class="dlg-title">{{modalText}}</view>
+      <view class="dlg-sub t-body">删除后无法恢复</view>
+      <view class="btn btn-danger solid" bindtap="confirmDelete" hover-class="tap-btn">🗑 确定删除</view>
+      <view class="btn btn-plain dlg-gap" bindtap="cancelModal" hover-class="tap-btn">再想想</view>
+    </view>
+  </view>
+</view>

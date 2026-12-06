@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>食品与用品清单 · 小程序交互原型</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#eef2f7;color:#1a2433;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;gap:48px;padding:40px 24px;}
+  .intro{max-width:340px;padding-top:60px;}
+  .intro h1{font-size:26px;margin-bottom:14px;}
+  .intro h1 span{color:#2f6fed;}
+  .intro p{font-size:15px;color:#4a5a6e;line-height:1.8;margin-bottom:12px;}
+  .intro .tip{background:#eef4ff;border-left:4px solid #2f6fed;border-radius:0 10px 10px 0;padding:12px 16px;font-size:13.5px;color:#1a4dc2;line-height:1.7;margin-top:18px;}
+  .intro .legend{margin-top:16px;font-size:13.5px;color:#4a5a6e;line-height:2;}
+  .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px;}
+  /* 手机壳 */
+  .phone{width:400px;height:800px;background:#1a2433;border-radius:44px;padding:12px;box-shadow:0 24px 60px rgba(20,35,60,.35);flex-shrink:0;}
+  .screen{width:100%;height:100%;background:#f7f9fb;border-radius:34px;overflow:hidden;display:flex;flex-direction:column;position:relative;}
+  .statusbar{height:36px;background:#2f6fed;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:13px;font-weight:600;flex-shrink:0;}
+  .navbar{height:52px;background:#2f6fed;color:#fff;display:flex;align-items:center;padding:0 16px;flex-shrink:0;}
+  .navbar .back{font-size:22px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:50%;cursor:pointer;}
+  .navbar .back:active{background:rgba(255,255,255,.2);}
+  .navbar .title{flex:1;text-align:center;font-size:18px;font-weight:700;margin-right:40px;}
+  .content{flex:1;overflow-y:auto;padding:14px 14px 150px;}
+  .content::-webkit-scrollbar{width:0;}
+  /* tabbar */
+  .tabbar{position:absolute;bottom:0;left:0;right:0;height:76px;background:#fff;border-top:2px solid #e3e9f0;display:flex;z-index:40;}
+  .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:16px;font-weight:600;color:#8291a3;cursor:pointer;}
+  .tab .ico{font-size:24px;}
+  .tab.on{color:#2f6fed;}
+  /* 字号档位：通过 --k 缩放 */
+  .screen{--k:1.15;}
+  .screen.fz-std{--k:0.85;}
+  .screen.fz-big{--k:1;}
+  .screen.fz-max{--k:1.15;}
+  /* 文字 */
+  .t-banner{font-size:calc(20px*var(--k));font-weight:700;line-height:1.45;}
+  .t-name{font-size:calc(22px*var(--k));font-weight:600;line-height:1.35;}
+  .t-body{font-size:calc(18px*var(--k));color:#4a5a6e;line-height:1.5;}
+  .t-aux{font-size:calc(15.5px*var(--k));color:#8291a3;line-height:1.4;}
+  .group-title{font-size:calc(20px*var(--k));font-weight:700;margin:16px 4px 10px;}
+  .group-title.red{color:#b32b2b;}
+  .group-title.orange{color:#7a4a00;}
+  /* 横幅 */
+  .banner{border-radius:16px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;cursor:pointer;gap:8px;}
+  .banner.none{background:#e9f7ef;border:3px solid #1f9d5b;color:#14683c;}
+  .banner.warn{background:#fdf3e4;border:3px solid #e8850c;color:#7a4a00;}
+  .banner.danger{background:#fdecec;border:3px solid #d93a3a;color:#b32b2b;}
+  .banner .t-aux{color:inherit;}
+  /* 分类大标签 */
+  .cat-tabs{display:flex;gap:8px;margin:8px 0 12px;}
+  .cat-tab{flex:1;text-align:center;padding:13px 0;border-radius:14px;border:3px solid #c9d6e6;font-size:calc(19px*var(--k));background:#fff;color:#4a5a6e;cursor:pointer;}
+  .cat-tab.on{background:#2f6fed;border-color:#2f6fed;color:#fff;font-weight:700;}
+  /* 位置标签 */
+  .loc-tabs{display:flex;gap:6px;margin:12px 0;}
+  .loc-tab{flex:1;text-align:center;padding:11px 0;border-radius:12px;border:2.5px solid #c9d6e6;font-size:calc(15.5px*var(--k));color:#4a5a6e;background:#fff;cursor:pointer;}
+  .loc-tab.on{background:#2f6fed;border-color:#2f6fed;color:#fff;font-weight:700;}
+  /* 卡片 */
+  .food-card{background:#fff;border-radius:16px;padding:13px 14px;margin-bottom:11px;border:3px solid #e3e9f0;cursor:pointer;}
+  .food-card.soon{background:#fdf3e4;border-color:#e8850c;}
+  .food-card.expired{background:#fdecec;border-color:#d93a3a;border-width:4px;}
+  .card-top{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .pill{padding:4px 12px;border-radius:99px;font-size:calc(15px*var(--k));font-weight:700;color:#fff;white-space:nowrap;}
+  .pill.safe{background:#1f9d5b;} .pill.soon{background:#e8850c;} .pill.expired{background:#d93a3a;}
+  .pill.ok{background:#1f9d5b;} .pill.low{background:#e8850c;} .pill.out{background:#d93a3a;}
+  .card-actions{display:flex;gap:8px;margin-top:9px;}
+  .btn-minus{border:3px solid #2f6fed;color:#2f6fed;border-radius:12px;text-align:center;padding:7px 14px;font-size:calc(16px*var(--k));font-weight:700;background:rgba(47,111,237,.06);}
+  .btn-minus:active{background:#2f6fed;color:#fff;}
+  .btn-finish{flex:1;border:3px solid #1f9d5b;color:#1f9d5b;border-radius:12px;text-align:center;padding:7px 0;font-size:calc(16px*var(--k));font-weight:700;background:rgba(31,157,91,.06);}
+  .btn-finish:active{background:#1f9d5b;color:#fff;}
+  /* 按钮 */
+  .btn{border-radius:16px;text-align:center;font-weight:700;cursor:pointer;user-select:none;}
+  .btn:active{filter:brightness(.92);}
+  .btn-primary{background:#2f6fed;color:#fff;font-size:calc(21px*var(--k));height:76px;line-height:76px;box-shadow:0 6px 16px rgba(47,111,237,.35);}
+  .btn-primary.green{background:#1f9d5b;box-shadow:0 6px 16px rgba(31,157,91,.3);}
+  .btn-danger{background:#d93a3a;color:#fff;font-size:calc(21px*var(--k));height:68px;line-height:68px;}
+  .btn-plain{background:#fff;border:3px solid #c9d6e6;color:#1a2433;font-size:calc(19px*var(--k));height:68px;line-height:62px;}
+  .dlg-gap{margin-top:12px;}
+  /* 悬浮添加按钮 */
+  .add-bar{position:absolute;left:14px;right:14px;bottom:88px;z-index:30;}
+  /* 语音行 */
+  .voice-row{margin-top:6px;background:#fff;border:2.5px dashed #c9d6e6;border-radius:16px;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;}
+  /* 表单 */
+  .form-group{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;}
+  .form-label{font-size:calc(19px*var(--k));font-weight:700;margin-bottom:10px;}
+  .name-input{border:3px solid #2f6fed;border-radius:12px;padding:11px;font-size:calc(19px*var(--k));width:100%;outline:none;font-family:inherit;}
+  .name-input:focus{border-color:#1a4dc2;}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+  .chip{background:#eef4ff;color:#1a4dc2;border-radius:99px;padding:8px 15px;font-size:calc(15.5px*var(--k));font-weight:600;cursor:pointer;}
+  .chip.on{background:#2f6fed;color:#fff;}
+  .chip:active{background:#2f6fed;color:#fff;}
+  .loc-grid{display:flex;flex-wrap:wrap;gap:8px;}
+  .loc-item{width:calc(50% - 4px);text-align:center;padding:15px 0;border-radius:12px;border:2.5px solid #c9d6e6;font-size:calc(17px*var(--k));background:#fff;cursor:pointer;}
+  .loc-item .ico{font-size:calc(22px*var(--k));}
+  .loc-item.on{background:#eef4ff;border:3.5px solid #2f6fed;color:#1a4dc2;font-weight:700;}
+  .day-btns{display:flex;gap:7px;}
+  .day-btn{flex:1;text-align:center;padding:13px 0;border-radius:12px;border:2.5px solid #c9d6e6;font-size:calc(17px*var(--k));background:#fff;cursor:pointer;}
+  .day-btn.on{background:#2f6fed;border-color:#2f6fed;color:#fff;font-weight:700;}
+  .qty-row{display:flex;align-items:center;gap:12px;}
+  .step-btn{width:64px;height:64px;border-radius:14px;border:3px solid #2f6fed;color:#2f6fed;font-size:calc(26px*var(--k));font-weight:700;text-align:center;line-height:58px;background:rgba(47,111,237,.06);cursor:pointer;user-select:none;}
+  .step-btn:active{background:#2f6fed;color:#fff;}
+  .qty-num{flex:1;text-align:center;font-size:calc(24px*var(--k));font-weight:700;}
+  .unit-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+  .picker-row{border:2.5px dashed #c9d6e6;border-radius:12px;padding:11px;margin-top:9px;font-size:calc(16px*var(--k));text-align:center;color:#4a5a6e;background:#fff;cursor:pointer;}
+  .date-input{border:2.5px dashed #c9d6e6;border-radius:12px;padding:11px;margin-top:9px;font-size:calc(16px*var(--k));color:#4a5a6e;background:#fff;width:100%;font-family:inherit;}
+  /* 设置 */
+  .set-row{background:#fff;border-radius:16px;padding:13px 14px;margin-bottom:11px;}
+  .set-label{font-size:calc(19px*var(--k));font-weight:700;margin-bottom:9px;}
+  .set-opts{display:flex;gap:7px;}
+  .set-opt{flex:1;text-align:center;padding:11px 0;border-radius:12px;border:2.5px solid #c9d6e6;font-size:calc(16px*var(--k));background:#fff;cursor:pointer;}
+  .set-opt.on{background:#2f6fed;border-color:#2f6fed;color:#fff;font-weight:700;}
+  .set-note{padding:6px 10px;}
+  /* 弹窗 */
+  .mask{position:absolute;inset:0;background:rgba(10,20,40,.55);z-index:99;display:flex;align-items:center;justify-content:center;padding:24px;}
+  .dialog{width:100%;background:#fff;border-radius:20px;padding:22px 18px;}
+  .dlg-title{font-size:calc(20px*var(--k));font-weight:700;text-align:center;line-height:1.45;}
+  .dlg-sub{text-align:center;margin:8px 0 16px;}
+  /* 空状态 */
+  .empty{text-align:center;padding:70px 30px;color:#8291a3;}
+  /* toast */
+  .toast{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:rgba(20,30,50,.85);color:#fff;font-size:18px;font-weight:600;padding:14px 26px;border-radius:14px;z-index:200;white-space:nowrap;}
+</style>
+</head>
+<body>
+
+<div class="intro">
+  <h1>食品与用品<span> · 交互原型</span></h1>
+  <p>这是给老年人用的食品/生活用品记录小程序的可交互原型，与微信小程序源码功能一一对应。可以直接点着玩：</p>
+  <p>🥬🧻 首页顶部切「食品 / 生活用品」→ ➕ 底部大按钮添加 → 卡片上「－1」快速扣数量（比如吃掉两个鸡蛋）→ 点卡片进详情改数量 → ⏰ 横幅点进提醒中心（含用品补货提醒）。</p>
+  <div class="legend">
+    <div><span class="dot" style="background:#1f9d5b"></span>绿色 = 还新鲜 / 存量够</div>
+    <div><span class="dot" style="background:#e8850c"></span>橙色 = 快到期 / 该补货了</div>
+    <div><span class="dot" style="background:#d93a3a"></span>红色 = 已过期 / 用完了</div>
+  </div>
+  <div class="tip">🔊 语音播报：打开后，进入详情页、保存、删除都会用浏览器语音读出来（需浏览器支持中文语音）。数据保存在本浏览器，可放心试用。预置了演示数据：鸡蛋 ×30 个、垃圾袋只剩 1 卷等。</div>
+</div>
+
+<div class="phone">
+  <div class="screen fz-max" id="screen">
+    <div class="statusbar"><span id="clock">9:41</span><span>📶 🔋</span></div>
+    <div class="navbar" id="navbar"></div>
+    <div class="content" id="content"></div>
+    <div class="tabbar" id="tabbar"></div>
+    <div id="overlay"></div>
+  </div>
+</div>
+
+<script>
+/* ================= 数据 ================= */
+const DAY = 86400000;
+function dstr(off){const d=new Date();d.setDate(d.getDate()+off);const p=n=>(n<10?'0':'')+n;return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());}
+function cn(ds){if(!ds)return'';const p=ds.split('-');return (+p[1])+'月'+(+p[2])+'日';}
+function daysLeft(ds){const t=new Date();t.setHours(0,0,0,0);const p=ds.split('-');const e=new Date(+p[0],+p[1]-1,+p[2]);return Math.round((e-t)/DAY);}
+function status(x,remindDays){
+  const d=daysLeft(x.expireDate);
+  if(d<0)return{code:'expired',days:-d,label:'⚠ 已过期 '+(-d)+' 天'};
+  if(d===0)return{code:'soon',days:0,label:'⏰ 今天到期'};
+  if(d<=remindDays)return{code:'soon',days:d,label:'⏰ 还剩 '+d+' 天'};
+  return{code:'safe',days:d,label:'还剩 '+d+' 天'};
+}
+function stock(x){
+  const q=x.quantity||0;
+  if(q<=0)return{code:'out',label:'⚠ 用完了'};
+  if(q<=1)return{code:'low',label:'该补货了'};
+  return{code:'ok',label:'还有 '+q+(x.unit||'')};
+}
+
+const LOCATIONS=['冷藏室','冷冻室','门架','常温'];
+const LOC_ICONS={'冷藏室':'❄️','冷冻室':'🧊','门架':'🚪','常温':'🌡️'};
+const CATEGORIES=[{k:'food',t:'食品',icon:'🥬'},{k:'supply',t:'生活用品',icon:'🧻'}];
+const UNITS=['个','盒','袋','瓶','卷','包','桶','斤','节'];
+const QUICK_FOOD=[{n:'🥚 鸡蛋',p:'鸡蛋',d:30},{n:'🥛 牛奶',p:'牛奶',d:7},{n:'豆腐',p:'豆腐',d:3},{n:'🥩 猪肉',p:'猪肉',d:3},{n:'🐟 鱼',p:'鱼',d:2},{n:'🥬 青菜',p:'青菜',d:3},{n:'🍎 水果',p:'水果',d:5},{n:'🍞 面包',p:'面包',d:5},{n:'🍚 剩菜',p:'剩菜',d:2},{n:'🧀 酸奶',p:'酸奶',d:14}];
+const QUICK_SUPPLY=[{p:'垃圾袋',u:'卷'},{p:'抽纸',u:'包'},{p:'洗洁精',u:'瓶'},{p:'洗衣液',u:'桶'},{p:'大米',u:'袋'},{p:'食用油',u:'桶'},{p:'酱油',u:'瓶'},{p:'电池',u:'节'}];
+const DAY_OPTS=[3,7,15,30];
+
+const STORE_KEY='fridge_demo_state_v2';
+function seed(){
+  return {
+    items:[
+      {id:'f1',category:'food',name:'牛奶',quantity:1,unit:'盒',buyDate:dstr(-5),expireDate:dstr(-2),location:'冷藏室',createdAt:1},
+      {id:'f2',category:'food',name:'豆腐',quantity:1,unit:'盒',buyDate:dstr(-1),expireDate:dstr(2),location:'冷藏室',createdAt:2},
+      {id:'f3',category:'food',name:'猪肉',quantity:2,unit:'盒',buyDate:dstr(-4),expireDate:dstr(20),location:'冷冻室',createdAt:3},
+      {id:'f4',category:'food',name:'鸡蛋',quantity:30,unit:'个',buyDate:dstr(-7),expireDate:dstr(23),location:'门架',createdAt:4},
+      {id:'s1',category:'supply',name:'垃圾袋',quantity:1,unit:'卷',buyDate:dstr(-3),createdAt:5},
+      {id:'s2',category:'supply',name:'抽纸',quantity:3,unit:'包',buyDate:dstr(-3),createdAt:6},
+      {id:'s3',category:'supply',name:'洗洁精',quantity:1,unit:'瓶',buyDate:dstr(-3),createdAt:7}
+    ],
+    settings:{fontSize:'max',voice:true,remindDays:3}
+  };
+}
+let state;
+try{ state=JSON.parse(localStorage.getItem(STORE_KEY))||seed(); }catch(e){ state=seed(); }
+if(!state.items)state=seed();
+function persist(){ try{ localStorage.setItem(STORE_KEY,JSON.stringify(state)); }catch(e){} }
+
+/* ================= 语音 ================= */
+function speak(t){
+  if(!state.settings.voice)return;
+  try{
+    const u=new SpeechSynthesisUtterance(t);
+    u.lang='zh-CN';u.rate=0.9;
+    speechSynthesis.cancel();speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+/* ================= 路由 ================= */
+let route='index';           // index | reminder | settings | add | detail
+let detailId=null;
+let cat='food';              // 首页分类
+let activeLoc=0;
+let addForm=null;
+let toastTimer=null;
+
+function go(r,param){
+  route=r;
+  if(r==='detail')detailId=param;
+  if(r==='add')addForm={cat:'food',name:'',location:'冷藏室',qty:1,unit:'个',selDays:7,custom:false,expire:dstr(7),buy:dstr(0)};
+  render();
+  document.getElementById('content').scrollTop=0;
+}
+function toast(t){
+  const o=document.getElementById('overlay');
+  o.innerHTML='<div class="toast">'+t+'</div>';
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{o.innerHTML='';},1400);
+}
+
+/* ================= 渲染 ================= */
+function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
+
+function render(){
+  const screen=document.getElementById('screen');
+  screen.className='screen fz-'+state.settings.fontSize;
+  renderNavbar(); renderTabbar();
+  const c=document.getElementById('content');
+  if(route==='index')c.innerHTML=viewIndex();
+  else if(route==='reminder')c.innerHTML=viewReminder();
+  else if(route==='settings')c.innerHTML=viewSettings();
+  else if(route==='add')c.innerHTML=viewAdd();
+  else if(route==='detail')c.innerHTML=viewDetail();
+}
+
+function renderNavbar(){
+  const nav=document.getElementById('navbar');
+  const titles={index:'食品与用品',reminder:'提醒中心',settings:'设置',add:'添加',detail:'详情'};
+  const pushed=(route==='add'||route==='detail');
+  nav.innerHTML=(pushed?'<div class="back" onclick="go(\'index\')">‹</div>':'<div style="width:40px"></div>')
+    +'<div class="title">'+titles[route]+'</div>';
+}
+function renderTabbar(){
+  const tabs=[['index','🧊','清单'],['reminder','⏰','提醒'],['settings','⚙️','设置']];
+  document.getElementById('tabbar').innerHTML=tabs.map(t=>
+    '<div class="tab '+(route===t[0]?'on':'')+'" onclick="go(\''+t[0]+'\')"><span class="ico">'+t[1]+'</span>'+t[2]+'</div>'
+  ).join('');
+}
+
+function sortedItems(){
+  const rd=state.settings.remindDays;
+  return state.items
+    .map(x=>{
+      const o=Object.assign({},x,{
+        buyCN:cn(x.buyDate),expCN:cn(x.expireDate),
+        qtyLabel:'×'+(x.quantity||0)+(x.unit||'')
+      });
+      if(x.category==='supply')o.stock=stock(x);else o.st=status(x,rd);
+      return o;
+    })
+    .sort((a,b)=>{
+      if(a.category!==b.category)return a.category==='food'?-1:1;
+      if(a.category==='food')return a.expireDate<b.expireDate?-1:1;
+      return (a.quantity-b.quantity)||((b.createdAt||0)-(a.createdAt||0));
+    });
+}
+
+/* ---- 首页 ---- */
+function viewIndex(){
+  const all=sortedItems();
+  const foods=all.filter(x=>x.category==='food');
+  const sups=all.filter(x=>x.category==='supply');
+  const exp=foods.filter(x=>x.st.code==='expired').length;
+  const soon=foods.filter(x=>x.st.code==='soon').length;
+  const low=sups.filter(x=>x.stock.code!=='ok');
+
+  let banner;
+  if(exp||soon||low.length){
+    const parts=[];
+    if(soon)parts.push('⏰ '+soon+' 样食品快到期');
+    if(exp)parts.push('⚠ '+exp+' 样已过期');
+    if(low.length)parts.push('🧻 '+low.length+' 样用品要补货');
+    banner=[''+(exp?'danger':'warn'),parts.join('，')];
+  }else banner=['none','👍 都妥妥的'];
+
+  const catTabs=CATEGORIES.map(c=>
+    '<div class="cat-tab '+(cat===c.k?'on':'')+'" onclick="setCat(\''+c.k+'\')">'+c.icon+' '+c.t+'</div>').join('');
+
+  let listHtml='';
+  if(cat==='food'){
+    const locName=['全部'].concat(LOCATIONS)[activeLoc];
+    const list=locName==='全部'?foods:foods.filter(x=>x.location===locName);
+    const tabs=['全部'].concat(LOCATIONS).map((t,i)=>
+      '<div class="loc-tab '+(activeLoc===i?'on':'')+'" onclick="setLoc('+i+')">'+t+'</div>').join('');
+    listHtml+='<div class="loc-tabs">'+tabs+'</div>'+cardList(list,true,locName);
+  }else{
+    listHtml+=cardList(sups,false,'');
+  }
+
+  return '<div class="cat-tabs">'+catTabs+'</div>'
+    +'<div class="banner '+banner[0]+'" onclick="go(\'reminder\')"><span class="t-banner">'+banner[1]+'</span>'
+    +(banner[0]!=='none'?'<span class="t-aux">查看 ›</span>':'')+'</div>'
+    +listHtml
+    +'<div class="voice-row" onclick="toggleVoice()"><span class="t-body">'+(state.settings.voice?'🔊 语音播报：开':'🔈 语音播报：关')+'</span><span class="t-aux">点这里切换</span></div>'
+    +'<div class="add-bar"><div class="btn btn-primary" onclick="go(\'add\')">'+(cat==='food'?'➕ 添加食品':'➕ 添加用品')+'</div></div>';
+}
+function cardList(list,isFood,locName){
+  if(!list.length){
+    const msg=isFood?(locName==='全部'?'这里还没有食品':'这个位置还没有食品'):'还没有生活用品记录';
+    return '<div class="empty"><div class="t-body">'+msg+'</div><div class="t-body">点下面的大按钮添加吧</div></div>';
+  }
+  return list.map(x=>{
+    const cls=x.category==='food'?x.st.code:(x.stock.code==='out'?'expired':(x.stock.code==='low'?'soon':''));
+    const pill=x.category==='food'
+      ?'<div class="pill '+x.st.code+'">'+x.st.label+'</div>'
+      :'<div class="pill '+x.stock.code+'">'+x.stock.label+'</div>';
+    const aux=x.category==='food'
+      ?x.location+' · '+x.qtyLabel+' · '+x.buyCN+'买的 · '+x.expCN+'到期'
+      :x.qtyLabel;
+    const finishTxt=x.category==='food'?'✓ 吃完了':'🗑 删除';
+    return '<div class="food-card '+cls+'" onclick="go(\'detail\',\''+x.id+'\')">'
+      +'<div class="card-top"><div><div class="t-name">'+esc(x.name)+'</div>'
+      +'<div class="t-aux" style="margin-top:3px;">'+aux+'</div></div>'+pill+'</div>'
+      +'<div class="card-actions">'
+      +'<div class="btn-minus" onclick="event.stopPropagation();quickMinus(\''+x.id+'\')">－1</div>'
+      +'<div class="btn-finish" onclick="event.stopPropagation();askRemove(\''+x.id+'\')">'+finishTxt+'</div>'
+      +'</div></div>';
+  }).join('');
+}
+function setCat(k){cat=k;activeLoc=0;render();}
+function setLoc(i){activeLoc=i;render();}
+function toggleVoice(){state.settings.voice=!state.settings.voice;persist();render();if(state.settings.voice)speak('语音播报已打开');}
+function quickMinus(id){
+  const x=state.items.find(i=>i.id===id);
+  if(!x)return;
+  x.quantity=Math.max(0,(x.quantity||1)-1);
+  persist();render();
+  toast(x.name+' 还剩 '+x.quantity+(x.unit||''));
+}
+
+/* ---- 提醒中心 ---- */
+function viewReminder(){
+  const all=sortedItems();
+  const exp=all.filter(x=>x.category==='food'&&x.st.code==='expired');
+  const soon=all.filter(x=>x.category==='food'&&x.st.code==='soon');
+  const low=all.filter(x=>x.category==='supply'&&x.stock.code!=='ok');
+  const card=(x,pill)=>'<div class="food-card '+x.className+'" onclick="go(\'detail\',\''+x.id+'\')">'
+    +'<div class="card-top"><div><div class="t-name">'+esc(x.name)+'</div>'
+    +'<div class="t-aux" style="margin-top:3px;">'+x.aux+'</div></div>'+pill+'</div></div>';
+  if(!exp.length&&!soon.length&&!low.length)
+    return '<div class="empty"><div class="t-body">太好了！</div><div class="t-body">没有临期、过期食品</div><div class="t-body">用品也够用 👍</div></div>';
+  let html='';
+  if(exp.length){
+    html+='<div class="group-title red">🔴 已过期（'+exp.length+'）</div>'
+      +exp.map(x=>{x.className='expired';x.aux=x.location+' · '+x.qtyLabel+' · '+x.expCN+'到期';return card(x,'<div class="pill expired">'+x.st.label+'</div>');}).join('');
+  }
+  if(soon.length){
+    html+='<div class="group-title orange">🟠 快到期（'+soon.length+'）</div>'
+      +soon.map(x=>{x.className='soon';x.aux=x.location+' · '+x.qtyLabel+' · '+x.expCN+'到期';return card(x,'<div class="pill soon">'+x.st.label+'</div>');}).join('');
+  }
+  if(low.length){
+    html+='<div class="group-title orange">🧻 生活用品要补货（'+low.length+'）</div>'
+      +low.map(x=>{x.className=x.stock.code==='out'?'expired':'soon';x.aux=x.qtyLabel;return card(x,'<div class="pill '+x.stock.code+'">'+x.stock.label+'</div>');}).join('');
+  }
+  return html;
+}
+
+/* ---- 设置 ---- */
+function viewSettings(){
+  const s=state.settings;
+  const fontOpts=[['std','标准'],['big','大'],['max','特大']].map(o=>
+    '<div class="set-opt '+(s.fontSize===o[0]?'on':'')+'" onclick="setFont(\''+o[0]+'\')">'+o[1]+'</div>').join('');
+  const dayOpts=[1,2,3,5,7].map(d=>
+    '<div class="set-opt '+(s.remindDays===d?'on':'')+'" onclick="setDays('+d+')">'+d+'天</div>').join('');
+  return '<div style="height:6px"></div>'
+    +'<div class="set-row"><div class="set-label">🔠 字体大小</div><div class="set-opts">'+fontOpts+'</div></div>'
+    +'<div class="set-row"><div class="set-label">🔊 语音播报</div><div class="set-opts">'
+    +'<div class="set-opt '+(s.voice?'on':'')+'" onclick="setVoice(true)">开</div>'
+    +'<div class="set-opt '+(!s.voice?'on':'')+'" onclick="setVoice(false)">关</div></div></div>'
+    +'<div class="set-row"><div class="set-label">⏰ 提前几天提醒</div><div class="set-opts">'+dayOpts+'</div></div>'
+    +'<div class="set-note t-aux">💡 小提示：橙色表示快到期或该补货，红色表示已过期或用完了。</div>';
+}
+function setFont(v){state.settings.fontSize=v;persist();render();}
+function setVoice(v){state.settings.voice=v;persist();render();if(v)speak('语音播报已打开');}
+function setDays(d){state.settings.remindDays=d;persist();render();speak('提前'+d+'天提醒，已经设置好了');}
+
+/* ---- 添加页 ---- */
+function viewAdd(){
+  const f=addForm;
+  const catTabs='<div class="cat-tabs" style="margin-top:4px;">'+CATEGORIES.map(c=>
+    '<div class="cat-tab '+(f.cat===c.k?'on':'')+'" onclick="addCat(\''+c.k+'\')">'+c.icon+' '+c.t+'</div>').join('')+'</div>';
+  const chips=(f.cat==='food'
+    ?QUICK_FOOD.map((q,i)=>'<div class="chip" onclick="tapQuickFood('+i+')">'+q.n+'</div>').join('')
+    :QUICK_SUPPLY.map((q,i)=>'<div class="chip" onclick="tapQuickSupply('+i+')">'+q.p+'</div>').join(''));
+  const locGroup=f.cat==='food'
+    ?'<div class="form-group"><div class="form-label">放在哪里？</div><div class="loc-grid">'
+      +LOCATIONS.map((l,i)=>'<div class="loc-item '+(f.location===l?'on':'')+'" onclick="pickLoc('+i+')"><div class="ico">'+LOC_ICONS[l]+'</div>'+l+'</div>').join('')
+      +'</div></div>'
+    :'';
+  const qtyGroup='<div class="form-group"><div class="form-label">数量多少？</div>'
+    +'<div class="qty-row"><div class="step-btn" onclick="addQty(-1)">－</div>'
+    +'<div class="qty-num">'+f.qty+' '+f.unit+'</div>'
+    +'<div class="step-btn" onclick="addQty(1)">＋</div></div>'
+    +'<div class="unit-chips">'+UNITS.map(u=>'<div class="chip '+(f.unit===u?'on':'')+'" onclick="addUnit(\''+u+'\')">'+u+'</div>').join('')+'</div></div>';
+  const expireGroup=f.cat==='food'
+    ?'<div class="form-group"><div class="form-label">几天后到期？</div>'
+      +'<div class="day-btns">'+DAY_OPTS.map(d=>'<div class="day-btn '+(f.selDays===d&&!f.custom?'on':'')+'" onclick="tapDay('+d+')">'+d+'天</div>').join('')+'</div>'
+      +(f.custom
+        ?'<input type="date" class="date-input" value="'+f.expire+'" min="'+dstr(0)+'" onchange="setCustomExpire(this.value)">'
+        :'<div class="picker-row" onclick="addCustom()">或自己选日期 ›（现在是 '+cn(f.expire)+'）</div>')
+      +'<div class="picker-row">购买日期：'+cn(f.buy)+' › <label style="display:inline;">修改<input type="date" style="position:absolute;opacity:0;width:0;" value="'+f.buy+'" max="'+dstr(0)+'" onchange="setBuy(this.value)"></label></div></div>'
+    :'';
+  return '<div style="height:6px"></div>'+catTabs
+    +'<div class="form-group"><div class="form-label">'+(f.cat==='food'?'食品叫什么？':'用品叫什么？')+'</div>'
+    +'<input class="name-input" value="'+esc(f.name)+'" oninput="addName(this.value)" placeholder="在这里输入名称">'
+    +'<div class="t-aux" style="margin-top:8px;">点一下常用的，自动填好：</div><div class="chips">'+chips+'</div></div>'
+    +locGroup+qtyGroup+expireGroup
+    +'<div class="btn btn-primary green" onclick="saveItem()">✓ 保存</div>';
+}
+function addCat(k){addForm.cat=k;render();}
+function addName(v){addForm.name=v;}
+function tapQuickFood(i){addForm.name=QUICK_FOOD[i].p;addForm.cat='food';applyDays(QUICK_FOOD[i].d);}
+function tapQuickSupply(i){addForm.cat='supply';addForm.name=QUICK_SUPPLY[i].p;addForm.unit=QUICK_SUPPLY[i].u;addForm.qty=1;render();}
+function pickLoc(i){addForm.location=LOCATIONS[i];render();}
+function addQty(d){addForm.qty=Math.min(999,Math.max(1,addForm.qty+d));render();}
+function addUnit(u){addForm.unit=u;render();}
+function tapDay(d){addForm.expire=dstr(d);addForm.selDays=d;addForm.custom=false;render();}
+function addCustom(){addForm.custom=true;render();}
+function setCustomExpire(v){addForm.expire=v;addForm.selDays=-1;render();}
+function setBuy(v){addForm.buy=v;render();}
+function applyDays(d){addForm.expire=dstr(d);addForm.selDays=d;addForm.custom=false;render();}
+function saveItem(){
+  const name=(addForm.name||'').trim();
+  if(!name){toast('请先填写名称');return;}
+  const base={id:'i'+Date.now(),category:addForm.cat,name,quantity:addForm.qty,unit:addForm.unit,buyDate:addForm.buy,createdAt:Date.now()};
+  if(addForm.cat==='food'){
+    state.items.push(Object.assign(base,{expireDate:addForm.expire,location:addForm.location}));
+    speak('已保存'+name+'，共'+addForm.qty+addForm.unit+'，放在'+addForm.location+'，'+cn(addForm.expire)+'到期。');
+  }else{
+    state.items.push(base);
+    speak('已保存'+name+'，共'+addForm.qty+addForm.unit+'。');
+  }
+  persist();
+  toast('✓ 已保存');
+  setTimeout(()=>go('index'),500);
+}
+
+/* ---- 详情页 ---- */
+function curItem(){return state.items.find(x=>x.id===detailId);}
+function viewDetail(){
+  const f=curItem();
+  if(!f)return '<div class="empty"></div>';
+  const isFood=f.category==='food';
+  const st=isFood?status(f,state.settings.remindDays):stock(f);
+  const pillCls=isFood?st.code:st.code;
+  const locGroup=isFood
+    ?'<div class="form-group"><div class="form-label">放在哪里</div><div class="loc-grid">'
+      +LOCATIONS.map((l,i)=>'<div class="loc-item '+(f.location===l?'on':'')+'" onclick="pickDetailLoc('+i+')"><div class="ico">'+LOC_ICONS[l]+'</div>'+l+'</div>').join('')
+      +'</div></div>'
+    :'';
+  const dateGroup=isFood
+    ?'<div class="form-group"><div class="form-label">购买日期</div>'
+      +'<input type="date" class="date-input" style="margin-top:0;border-style:solid;border-color:#c9d6e6;" value="'+f.buyDate+'" max="'+dstr(0)+'" onchange="setDetailBuy(this.value)">'
+      +'<div class="form-label" style="margin-top:12px;">到期日期</div>'
+      +'<input type="date" class="date-input" style="margin-top:0;border-style:solid;border-color:#c9d6e6;" value="'+f.expireDate+'" min="'+dstr(0)+'" onchange="setDetailExpire(this.value)"></div>'
+    :'';
+  return '<div style="height:6px"></div>'
+    +'<div class="food-card '+(isFood?st.code:(st.code==='out'?'expired':(st.code==='low'?'soon':'')))+'">'
+    +'<div class="card-top"><div class="t-name">'+esc(f.name)+'</div>'
+    +'<div class="pill '+pillCls+'">'+st.label+'</div></div></div>'
+    +'<div class="form-group"><div class="form-label">名称</div>'
+    +'<input class="name-input" value="'+esc(f.name)+'" oninput="detailName(this.value)"></div>'
+    +'<div class="form-group"><div class="form-label">还有多少？</div>'
+    +'<div class="qty-row"><div class="step-btn" onclick="detailQty(-1)">－</div>'
+    +'<div class="qty-num">'+(f.quantity||0)+' '+(f.unit||'')+'</div>'
+    +'<div class="step-btn" onclick="detailQty(1)">＋</div></div>'
+    +'<div class="unit-chips">'+UNITS.map(u=>'<div class="chip '+(f.unit===u?'on':'')+'" onclick="pickDetailUnit(\''+u+'\')">'+u+'</div>').join('')+'</div></div>'
+    +dateGroup+locGroup
+    +'<div class="btn btn-primary" onclick="saveDetail()">✓ 保存修改</div>'
+    +'<div class="dlg-gap"></div><div class="btn btn-primary green" onclick="askFinish(\''+f.id+'\')">'+(isFood?'✓ 吃完了，移出冰箱':'✓ 用完了，删除记录')+'</div>'
+    +'<div class="dlg-gap"></div><div class="btn btn-danger" onclick="askDelete(\''+f.id+'\')">🗑 删除这条记录</div>';
+}
+function detailName(v){const f=curItem();if(f){f.name=v;persist();}}
+function detailQty(d){const f=curItem();if(f){f.quantity=Math.min(999,Math.max(0,(f.quantity||0)+d));persist();render();}}
+function pickDetailUnit(u){const f=curItem();if(f){f.unit=u;persist();render();}}
+function setDetailBuy(v){const f=curItem();if(f){f.buyDate=v;persist();}}
+function setDetailExpire(v){const f=curItem();if(f){f.expireDate=v;persist();render();}}
+function pickDetailLoc(i){const f=curItem();if(f){f.location=LOCATIONS[i];persist();render();}}
+function saveDetail(){
+  const f=curItem();
+  if(!f)return;
+  if(!f.name.trim()){toast('名称不能为空');return;}
+  persist();speak('修改已保存。');toast('✓ 已保存');
+  setTimeout(()=>go('index'),500);
+}
+
+/* ---- 弹窗：吃完了 / 删除 ---- */
+let modal={type:'',id:''};
+function askRemove(id){
+  const f=state.items.find(x=>x.id===id);
+  modal={type:f.category==='food'?'finish':'remove',id};
+  renderModal();
+}
+function askFinish(id){modal={type:'finish',id};renderModal();}
+function askDelete(id){modal={type:'delete',id};renderModal();}
+function renderModal(){
+  const f=state.items.find(x=>x.id===modal.id);
+  if(!f)return;
+  const isFood=f.category==='food';
+  let title,sub,ok,okCls;
+  if(modal.type==='finish'&&isFood){title='要记下「'+esc(f.name)+'」吃完了吗？';sub='它将从清单中移除';ok='✓ 是的，吃完了';okCls='btn-primary green';}
+  else if(modal.type==='finish'){title='要用完「'+esc(f.name)+'」吗？';sub='记录将删除';ok='✓ 是的，用完了';okCls='btn-danger';}
+  else if(modal.type==='remove'){title='要把「'+esc(f.name)+'」删掉吗？';sub='删除后无法恢复';ok='🗑 确定删除';okCls='btn-danger';}
+  else{title='要删除「'+esc(f.name)+'」这条记录吗？';sub='删除后无法恢复';ok='🗑 确定删除';okCls='btn-danger';}
+  document.getElementById('overlay').innerHTML=
+    '<div class="mask" onclick="closeModal()"><div class="dialog" onclick="event.stopPropagation()">'
+    +'<div class="dlg-title">'+title+'</div><div class="dlg-sub t-body">'+sub+'</div>'
+    +'<div class="btn '+okCls+'" onclick="confirmModal()">'+ok+'</div>'
+    +'<div class="btn btn-plain dlg-gap" onclick="closeModal()">再想想</div></div></div>';
+}
+function confirmModal(){
+  const f=state.items.find(x=>x.id===modal.id);
+  if(f){
+    state.items=state.items.filter(x=>x.id!==modal.id);
+    persist();
+    const isFood=f.category==='food';
+    if(isFood)speak(f.name+'已经吃完了，已从清单移除。');
+    else if(modal.type==='finish')speak(f.name+'用完了，已删除。');
+    else speak(f.name+'已删除。');
+    toast(isFood?'已移出冰箱':'已删除');
+  }
+  closeModal();
+  if(route==='detail')route='index';
+  setTimeout(render,600);
+}
+function closeModal(){document.getElementById('overlay').innerHTML='';}
+
+/* ================= 启动 ================= */
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+render();
+</script>
+</body>
+</html>

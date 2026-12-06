@@ -1,0 +1,93 @@
+<view class="page {{fontClass}}">
+  <view class="t-page">提醒</view>
+
+  <block wx:if="{{expired.length > 0 || soon.length > 0 || slow.length > 0 || low.length > 0}}">
+    <block wx:if="{{expired.length > 0}}">
+      <view class="group-title red">🔴 已过期（{{expired.length}}）</view>
+      <view
+        wx:for="{{expired}}" wx:key="id"
+        class="food-card expired"
+        data-id="{{item.id}}" bindtap="goDetail" hover-class="tap"
+      >
+        <view class="card-top">
+          <image wx:if="{{item.image}}" class="card-thumb" src="{{item.image}}" mode="aspectFill" />
+          <view class="card-main">
+            <view class="t-name">{{item.name}}</view>
+            <view class="meta-row">
+              <text class="meta">📍 {{item.location}}</text>
+              <text class="meta">📦 {{item.qtyLabel}}</text>
+              <text class="meta" wx:if="{{item.specLabel}}">{{item.specLabel}}</text>
+              <text class="meta due expired">⏳ {{item.expireCN}}到期</text>
+            </view>
+          </view>
+          <view class="pill expired">{{item.status.label}}</view>
+        </view>
+      </view>
+    </block>
+
+    <block wx:if="{{soon.length > 0}}">
+      <view class="group-title orange">🟠 快到期（{{soon.length}}）</view>
+      <view
+        wx:for="{{soon}}" wx:key="id"
+        class="food-card soon"
+        data-id="{{item.id}}" bindtap="goDetail" hover-class="tap"
+      >
+        <view class="card-top">
+          <image wx:if="{{item.image}}" class="card-thumb" src="{{item.image}}" mode="aspectFill" />
+          <view class="card-main">
+            <view class="t-name">{{item.name}}</view>
+            <view class="meta-row">
+              <text class="meta">📍 {{item.location}}</text>
+              <text class="meta">📦 {{item.qtyLabel}}</text>
+              <text class="meta" wx:if="{{item.specLabel}}">{{item.specLabel}}</text>
+              <text class="meta due soon">⏳ {{item.expireCN}}到期</text>
+            </view>
+          </view>
+          <view class="pill soon">{{item.status.label}}</view>
+        </view>
+      </view>
+    </block>
+
+    <block wx:if="{{slow.length > 0}}">
+      <view class="group-title orange">📖 吃得比计划慢（{{slow.length}}）</view>
+      <view
+        wx:for="{{slow}}" wx:key="id"
+        class="food-card"
+        data-id="{{item.id}}" bindtap="goDetail" hover-class="tap"
+      >
+        <view class="card-top">
+          <image wx:if="{{item.image}}" class="card-thumb" src="{{item.image}}" mode="aspectFill" />
+          <view class="card-main">
+            <view class="t-name">{{item.name}}</view>
+            <view class="meta-row"><text class="meta">📖 {{item.plan.needLabel}}</text></view>
+          </view>
+          <view class="pill low">进度落后</view>
+        </view>
+        <view class="card-plan">{{item.plan.warnLabel}}</view>
+      </view>
+    </block>
+
+    <block wx:if="{{low.length > 0}}">
+      <view class="group-title orange">🧻 生活用品要补货（{{low.length}}）</view>
+      <view
+        wx:for="{{low}}" wx:key="id"
+        class="food-card {{item.stock.code === 'out' ? 'expired' : 'soon'}}"
+        data-id="{{item.id}}" bindtap="goDetail" hover-class="tap"
+      >
+        <view class="card-top">
+          <view class="card-main">
+            <view class="t-name">{{item.name}}</view>
+            <view class="meta-row"><text class="meta">📦 {{item.qtyLabel}}</text></view>
+          </view>
+          <view class="pill {{item.stock.code}}">{{item.stock.label}}</view>
+        </view>
+      </view>
+    </block>
+  </block>
+
+  <view wx:else class="empty">
+    <view class="empty-ico">🎉</view>
+    <view class="empty-title">太好了，都不用管</view>
+    <view class="empty-sub">没有临期、过期的食品和保健品<br />吃得也跟得上计划 👍</view>
+  </view>
+</view>

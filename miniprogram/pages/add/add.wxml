@@ -1,0 +1,211 @@
+<view class="page {{fontClass}}">
+  <!-- 0. 拍照识别：可拍多张，自动识别 -->
+  <view class="form-group photo-group">
+    <view class="form-label">📷 拍照，自动识别<text class="q">（可拍多张）</text></view>
+    <block wx:if="{{!photos.length}}">
+      <view class="photo-btn" bindtap="takePhoto" hover-class="tap">
+        <view class="photo-ico">📷</view>
+        <view class="photo-txt">拍照 / 选相册</view>
+        <view class="t-aux">拍包装袋，自动填名称和日期</view>
+      </view>
+    </block>
+    <block wx:else>
+      <view class="photo-grid">
+        <view class="photo-cell" wx:for="{{photos}}" wx:key="*this">
+          <image class="photo-thumb" src="{{item}}" mode="aspectFill" data-i="{{index}}" bindtap="previewAdd" />
+          <view class="photo-x" data-i="{{index}}" catchtap="removePhoto">✕</view>
+        </view>
+        <view class="photo-cell add" wx:if="{{photos.length < 9}}" bindtap="takePhoto" hover-class="tap">
+          <view class="photo-add-ico">＋</view>
+          <view class="photo-add-txt">再拍</view>
+        </view>
+      </view>
+      <view class="ai-status" wx:if="{{recognizing}}">{{recognizeProgress || '🤖 正在识别，请等一等…'}}</view>
+      <view class="ai-status ok" wx:if="{{aiDone && !recognizing}}">✓ 已自动填好，请核对下面的信息</view>
+      <view class="re-ai-btn" wx:if="{{photos.length && !recognizing}}" bindtap="reRecognize" hover-class="tap">🔄 重新识别全部照片</view>
+    </block>
+  </view>
+
+  <!-- 1. 分类：食品 / 保健品 / 生活用品 -->
+  <view class="cat-tabs">
+    <view
+      wx:for="{{cats}}" wx:key="k"
+      class="cat-tab {{cat === item.k ? 'on' : ''}}"
+      data-k="{{item.k}}" bindtap="switchCat" hover-class="tap"
+    >{{item.icon}} {{item.t}}</view>
+  </view>
+
+  <!-- 2. 名称：输入 + 常用快捷贴片 -->
+  <view class="form-group mt-16">
+    <view class="form-label">{{cat === 'food' ? '食品叫什么？' : (cat === 'health' ? '保健品叫什么？' : '用品叫什么？')}}</view>
+    <input class="name-input" value="{{name}}" bindinput="onName" placeholder="在这里输入名称" placeholder-class="ph" />
+    <view class="t-aux mt-16">点一下常用的，自动填好：</view>
+    <view class="chips" wx:if="{{cat === 'food'}}">
+      <view wx:for="{{quickFoods}}" wx:key="p" class="chip" data-i="{{index}}" bindtap="tapQuickFood" hover-class="tap">{{item.n}}</view>
+    </view>
+    <view class="chips" wx:elif="{{cat === 'health'}}">
+      <view wx:for="{{quickHealths}}" wx:key="p" class="chip" data-i="{{index}}" bindtap="tapQuickHealth" hover-class="tap">{{item.p}}</view>
+    </view>
+    <view class="chips" wx:else>
+      <view wx:for="{{quickSupplies}}" wx:key="p" class="chip" data-i="{{index}}" bindtap="tapQuickSupply" hover-class="tap">{{item.p}}</view>
+    </view>
+  </view>
+
+  <!-- 3. 存储位置（食品/保健品）：大图标卡片多选一 -->
+  <view class="form-group" wx:if="{{cat !== 'supply'}}">
+    <view class="form-label">放在哪里？</view>
+    <view class="loc-grid">
+      <view
+        wx:for="{{locations}}" wx:key="*this"
+        class="loc-item {{location === item ? 'on' : ''}}"
+        data-i="{{index}}" bindtap="pickLoc" hover-class="tap"
+      >
+        <view class="ico">{{locIcons[item]}}</view>{{item}}
+      </view>
+    </view>
+  </view>
+
+  <!-- 4. 数量：两级单位（大包装 盒/瓶/罐… × 小单位 小包/片/粒…，或散装直选） -->
+  <view class="form-group">
+    <view class="form-label">{{cat === 'supply' ? '数量多少？' : '有多少？'}}</view>
+    <block wx:if="{{cat !== 'supply'}}">
+      <view class="qty-row">
+        <view class="step-btn" bindtap="decQty" hover-class="tap">－</view>
+        <view class="qty-num">{{quantity}} {{unit}}</view>
+        <view class="step-btn" bindtap="incQty" hover-class="tap">＋</view>
+      </view>
+
+      <view class="t-aux mt-24">整盒整瓶买的（大包装）：</view>
+      <view class="unit-chips">
+        <view
+          wx:for="{{bigUnits}}" wx:key="*this"
+          class="chip {{unit === item && isBigUnit ? 'on' : ''}}"
+          data-u="{{item}}" bindtap="pickBigUnit" hover-class="tap"
+        >{{item}}</view>
+      </view>
+      <view class="t-aux mt-16">散装按份买的（鱼、肉、青菜）：</view>
+      <view class="unit-chips">
+        <view
+          wx:for="{{looseUnits}}" wx:key="*this"
+          class="chip {{unit === item && !isBigUnit ? 'on' : ''}}"
+          data-u="{{item}}" bindtap="pickLooseUnit" hover-class="tap"
+        >{{item}}</view>
+      </view>
+
+      <block wx:if="{{isBigUnit}}">
+        <view class="t-aux mt-24">一个{{unit}}里有几{{smallName}}？（算够吃多久）</view>
+        <view class="spec-row">
+          <view class="spec-mid">1{{unit}} =</view>
+          <input class="spec-input" type="number" value="{{packSize}}" bindinput="onPackSize" placeholder="几" placeholder-class="ph" />
+          <view class="spec-mid">{{smallName}}</view>
+        </view>
+        <view class="t-aux mt-16">小单位叫什么：</view>
+        <view class="unit-chips">
+          <view
+            wx:for="{{smallUnits}}" wx:key="*this"
+            class="chip {{smallName === item ? 'on' : ''}}"
+            data-u="{{item}}" bindtap="pickSmallUnit" hover-class="tap"
+          >{{item}}</view>
+        </view>
+        <view class="t-aux mt-12" wx:if="{{totalTxt}}">📦 {{totalTxt}}</view>
+      </block>
+    </block>
+    <block wx:else>
+      <view class="qty-row">
+        <view class="step-btn" bindtap="decQty" hover-class="tap">－</view>
+        <view class="qty-num">{{quantity}} {{unit}}</view>
+        <view class="step-btn" bindtap="incQty" hover-class="tap">＋</view>
+      </view>
+      <view class="unit-chips">
+        <view
+          wx:for="{{units}}" wx:key="*this"
+          class="chip {{unit === item ? 'on' : ''}}"
+          data-u="{{item}}" bindtap="pickUnit" hover-class="tap"
+        >{{item}}</view>
+      </view>
+    </block>
+  </view>
+
+  <!-- 5a. 到期（保健品）：生产日期 + 保质期 → 自动算到期日；每日用量 → 够吃多久 -->
+  <view class="form-group" wx:if="{{cat === 'health'}}">
+    <view class="form-label">什么时候生产的？</view>
+    <picker mode="date" value="{{prodDate}}" end="{{todayStr}}" bindchange="onProd">
+      <view class="picker-value"><text>{{prodDateCN}}</text><text class="t-aux">修改 ›</text></view>
+    </picker>
+
+    <view class="form-label mt-24">保质期多久？<text class="q">点一下，到期日自动算</text></view>
+    <view class="chips">
+      <view
+        wx:for="{{shelfChips}}" wx:key="*this"
+        class="chip {{shelfLife === item && !shelfCustom ? 'on' : ''}}"
+        data-s="{{item}}" bindtap="tapShelf" hover-class="tap"
+      >{{item}}</view>
+    </view>
+    <view class="spec-row">
+      <view class="chip {{shelfCustom ? 'on' : ''}}" bindtap="switchShelfCustom" hover-class="tap">自定义</view>
+      <block wx:if="{{shelfCustom}}">
+        <input class="spec-input" type="number" value="{{shelfN}}" bindinput="onShelfN" placeholder="数" placeholder-class="ph" />
+        <picker range="{{shelfUnits}}" bindchange="pickShelfU">
+          <view class="spec-mid" style="padding:0 14rpx;">{{shelfU}} ›</view>
+        </picker>
+      </block>
+    </view>
+
+    <view class="form-label mt-24">到期日<text class="q">自动算好了，不对可改</text></view>
+    <picker mode="date" value="{{expireDate}}" start="{{todayStr}}" bindchange="onCustomExpire">
+      <view class="picker-value mb-0"><text>{{expireDateCN}}</text><text class="t-aux">修改 ›</text></view>
+    </picker>
+
+    <view class="form-label mt-24">每人每天吃/用几{{isBigUnit ? smallName : unit}}？</view>
+    <view class="spec-row">
+      <view class="spec-mid">每人每天</view>
+      <input class="spec-input" type="digit" value="{{dose}}" bindinput="onDose" placeholder="数量" placeholder-class="ph" />
+      <view class="spec-mid">{{isBigUnit ? smallName : unit}}</view>
+    </view>
+
+    <view class="form-label mt-24">几个人一起吃？</view>
+    <view class="qty-row">
+      <view class="step-btn sm" bindtap="decPeople" hover-class="tap">－</view>
+      <view class="qty-num sm">{{people}} 人</view>
+      <view class="step-btn sm" bindtap="incPeople" hover-class="tap">＋</view>
+    </view>
+    <view class="t-aux mt-16" wx:if="{{supplyTxt}}">💊 {{supplyTxt}}</view>
+
+    <!-- 功效分类：同类的放一起（AI 自动判断，也可以手点改） -->
+    <view class="form-label mt-32">属于哪一类？<text class="q">同类会排在一起</text></view>
+    <view class="unit-chips" style="margin-top:0;">
+      <view
+        wx:for="{{healthGroups}}" wx:key="k"
+        class="chip {{groupKey === item.k ? 'on' : ''}}"
+        data-k="{{item.k}}" bindtap="pickGroup" hover-class="tap"
+      >{{item.icon}} {{item.s}}</view>
+    </view>
+    <view class="ai-group-btn {{groupBusy ? 'busy' : ''}}" bindtap="aiGroup" hover-class="tap">{{groupBusy ? '🤖 AI 正在分组…' : '🤖 让 AI 自动分组'}}</view>
+    <view class="t-aux mt-12" wx:if="{{groupByAI}}">✓ 这一项是 AI 判断的分类，觉得不对点上面改。</view>
+  </view>
+
+  <!-- 5b. 到期（食品）：优先「几天后」大按钮 -->
+  <view class="form-group" wx:if="{{cat === 'food'}}">
+    <view class="form-label">几天后到期？</view>
+    <view class="day-btns">
+      <view
+        wx:for="{{dayOptions}}" wx:key="*this"
+        class="day-btn {{selDays === item && !customMode ? 'on' : ''}}"
+        data-d="{{item}}" bindtap="tapDay" hover-class="tap"
+      >{{item}}天</view>
+    </view>
+    <picker wx:if="{{customMode}}" mode="date" value="{{expireDate}}" start="{{todayStr}}" bindchange="onCustomExpire">
+      <view class="picker-value mt-16 mb-0">
+        <text>{{expireDateCN}}</text><text class="t-aux">修改 ›</text>
+      </view>
+    </picker>
+    <view wx:else class="picker-row" bindtap="switchCustom" hover-class="tap">或自己选日期 ›（现在是 {{expireDateCN}}）</view>
+
+    <picker mode="date" value="{{buyDate}}" end="{{todayStr}}" bindchange="onBuy">
+      <view class="picker-row" hover-class="tap">购买日期：{{buyDateCN}} › 修改</view>
+    </picker>
+  </view>
+
+  <!-- 保存 -->
+  <view class="btn btn-primary green" bindtap="save" hover-class="tap-btn">✓ 保存</view>
+</view>

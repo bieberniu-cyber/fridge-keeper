@@ -1,0 +1,33 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/reminder/reminder",
+    "pages/history/history",
+    "pages/settings/settings",
+    "pages/add/add",
+    "pages/detail/detail"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#2F6FED",
+    "navigationBarTitleText": "食品与用品",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#F7F9FB",
+    "backgroundTextStyle": "light"
+  },
+  "tabBar": {
+    "color": "#8291A3",
+    "selectedColor": "#2F6FED",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "white",
+    "list": [
+      { "pagePath": "pages/index/index", "text": "清单" },
+      { "pagePath": "pages/reminder/reminder", "text": "提醒" },
+      { "pagePath": "pages/history/history", "text": "历史" },
+      { "pagePath": "pages/settings/settings", "text": "设置" }
+    ]
+  },
+  "plugins": {},
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}
